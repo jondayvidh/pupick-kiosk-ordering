@@ -166,9 +166,14 @@ textarea {
 
 /* ---------- App shell ---------- */
 
-/* Fixed 1080x1920 portrait canvas; --kiosk-scale is set by fitKiosk() in script.js */
+/* Fixed 1080x1920 portrait canvas; --kiosk-scale is set by fitKiosk() in script.js.
+   transform: scale() does not shrink the layout box, so a grid/flex parent would still centre the full
+   1920px box and push the scaled canvas below the viewport centre. The canvas is therefore pinned to the
+   viewport centre and scaled around it. */
 .kiosk {
-  position: relative;
+  position: absolute;
+  top: 50%;
+  left: 50%;
   display: flex;
   flex-direction: column;
   width: 1080px;
@@ -177,7 +182,7 @@ textarea {
   border-radius: 12px;
   box-shadow: 0 0 60px rgba(0, 0, 0, .6);
   overflow: hidden;
-  transform: scale(var(--kiosk-scale, 1));
+  transform: translate(-50%, -50%) scale(var(--kiosk-scale, 1));
   transform-origin: center center;
 }
 
@@ -988,7 +993,7 @@ main {
 
 .hero svg {
   display: block;               /* no inline baseline gap under the illustration */
-  width: min(340px, 40vh);
+  width: 340px;                 /* sized for the fixed canvas, not the window: the canvas is scaled as a whole */
   height: auto;
   margin: 0 auto var(--sp-4);
 }
@@ -1812,6 +1817,9 @@ body {
   }
 
 .kiosk {
+    position: relative;
+    top: auto;
+    left: auto;
     width: 100%;
     height: 100vh;
     height: 100dvh;
