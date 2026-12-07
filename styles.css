@@ -901,10 +901,13 @@ main {
 /* ---------- Toast ---------- */
 
 .toast {
-  position: fixed;              /* fixed elements add no scrollable overflow, so the hidden toast cannot make the page scroll */
-  bottom: 12rem;                /* clears the cart pill */
+  position: absolute;           /* inside .kiosk, so it scales with the canvas and clears the cart pill at any size */
+  bottom: 9rem;
   left: 50%;
   z-index: 30;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--page-pad));
+  text-align: center;
   padding: 1.2rem 2.2rem;
   font-size: 1.15rem;
   font-weight: 700;
@@ -957,7 +960,7 @@ main {
   flex: 1 1 0;
 }
 
-.welcome h2 {
+.welcome h1 {
   margin-bottom: var(--sp-3);
   font-size: 3.5rem;
   font-weight: 900;
@@ -965,7 +968,7 @@ main {
   color: var(--color-text-heading);
 }
 
-.welcome h2 em {
+.welcome h1 em {
   color: var(--color-primary-hover);
 }
 
@@ -1073,7 +1076,7 @@ main {
 }
 
 @media (max-width: 760px) {
-.welcome h2 {
+.welcome h1 {
     font-size: 2.4rem;
   }
 
@@ -1115,6 +1118,17 @@ main {
   background: none;
   border: 0;
   outline: 0;
+}
+
+/* The input's own outline is off, so the field shows focus on its container (same ring as every control) */
+.search:focus-within {
+  outline: 4px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* The native clear glyph is tiny and unstyled; Clear Filters beside the field is the kiosk-sized control */
+.search input::-webkit-search-cancel-button {
+  display: none;
 }
 
 .chips {
@@ -1183,6 +1197,12 @@ main {
   border: 2px solid var(--color-border-strong);
   border-radius: var(--r-sm);
   cursor: pointer;
+}
+
+/* A chosen add-on is readable at a glance, not only from the small checkbox */
+.opt:has(input:checked) {
+  background: var(--color-accent-bg);
+  border-color: var(--color-primary);
 }
 
 .opt input {
@@ -1424,6 +1444,31 @@ main {
   text-wrap: balance;
 }
 
+/* The card is one big button, so it carries a visible primary action in the same style as .btn-lg */
+.pay-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 88px;
+  margin-top: var(--sp-2);
+  padding: 1.2rem 3.2rem;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--color-text-on-primary);
+  background: var(--color-primary);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+  transition: background var(--t);
+}
+
+.pay button:active .pay-cta {
+  background: var(--color-primary-active);
+}
+
+@media (hover: hover) {
+  .pay button:hover .pay-cta { background: var(--color-primary-hover); }
+}
+
 .fact-value.is-amount {
   font-size: 3.6rem;
   font-variant-numeric: tabular-nums;
@@ -1458,6 +1503,12 @@ main {
 
 .pay-name {
     font-size: 1.7rem;
+  }
+
+.pay-cta {
+    min-height: 64px;
+    padding-inline: var(--sp-5);
+    font-size: 1.3rem;
   }
 
 .fact-value.is-amount {
