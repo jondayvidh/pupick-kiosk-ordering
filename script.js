@@ -79,6 +79,7 @@ const ic = {
 };
 /* ---------- Utilities ---------- */
 const $ = id => document.getElementById(id);
+const cartLabel = n => `Open cart, ${n} item${n === 1 ? '' : 's'}`;
 const peso = n => '₱' + n.toFixed(2);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const stallObj = () => DATA.stalls.find(s => s.id === S.stall);
@@ -150,6 +151,7 @@ function renderScreen() {
 
   fab.hidden = !FAB_SCREENS.includes(S.screen);
   fab.innerHTML = `${ic.cart} Cart (<b id="cc">${t.count}</b>)`;
+  fab.setAttribute('aria-label', cartLabel(t.count));
   syncFabSafeArea();
 
   main.innerHTML = views[S.screen]();
@@ -468,7 +470,7 @@ const dotsMarkup = () => SLIDES.map((_, i) => `<i class="${i === S.slide ? 'on' 
 
 views.home = () => `<section class="screen welcome">
     <div class="welcome-intro">
-      <h2>Welcome to <em>PUPick</em></h2>
+      <h1>Welcome to <em>PUPick</em></h1>
       <p>Choose a stall, select your items, and place your order.</p>
     </div>
     <div class="hero">${obelisk}<p class="slide" id="slide">${SLIDES[S.slide]}</p><div class="dots" id="dots">${dotsMarkup()}</div></div>
@@ -871,7 +873,9 @@ function restoreModal() {
 /* Updates the cart pill's counter and replays the .bump animation on it */
 function bumpCart() {
   const badge = $('cc');
-  badge.textContent = calculateTotals().count;
+  const count = calculateTotals().count;
+  badge.textContent = count;
+  $('fab').setAttribute('aria-label', cartLabel(count));
   badge.classList.remove('bump');
   void badge.offsetWidth; // force reflow so the animation restarts
   badge.classList.add('bump');
@@ -1028,8 +1032,9 @@ views.payment = () => {
     <div class="pay">
       <button data-action="place-order">
         <span class="pay-icon" aria-hidden="true">${ic.cash}</span>
-        <span class="pay-name">PAYMENT</span>
-        <small>Pay at the stall using your order number</small>
+        <span class="pay-name">Pay at the Stall</span>
+        <small>You’ll get an order number to pay with</small>
+        <span class="pay-cta">Place Order</span>
       </button>
     </div>
     <div class="notice is-lg">
@@ -1126,7 +1131,7 @@ Object.assign(ACTIONS, {
 /* Final order screen: take the reference slip, order number and pickup details. A short countdown then moves the
    customer on to the kiosk rating (below); there are no buttons here. Idle reset is off here (see idleReset()). */
 
-const DONE_RATE_S = 5;    // seconds the confirmation screen shows before the rating screen
+const DONE_RATE_S = 10;   // seconds the confirmation screen shows before the rating screen (time to read the number and take the slip)
 
 /* One message per tier. Primary: the heading tells the customer to take the reference slip (the receipt icon
    says the same thing at a glance). Secondary: the order number, payment status and the facts the customer needs. Supporting: one line saying what to do next.
