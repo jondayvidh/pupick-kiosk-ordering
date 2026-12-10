@@ -9,12 +9,12 @@
 /* Replace DATA with the real PUP Lagoon stalls, menus and add-ons; DATA.items is generated from DATA.cats. */
 const DATA = {
   stalls: [
-    { id: 1, name: 'Stall 1', cat: 'Meals',    prep: '5–10',  e: '🍛' },
-    { id: 2, name: 'Stall 2', cat: 'Drinks',   prep: '3–5',   e: '🥤' },
-    { id: 3, name: 'Stall 3', cat: 'Snacks',   prep: '5–8',   e: '🍢' },
-    { id: 4, name: 'Stall 4', cat: 'Desserts', prep: '3–6',   e: '🍨' },
-    { id: 5, name: 'Stall 5', cat: 'Meals',    prep: '10–15', e: '🍳' },
-    { id: 6, name: 'Stall 6', cat: 'Other',    prep: '5–10',  e: '🥪' }
+    { id: 1, tone: '#7a0000', name: 'Stall 1', cat: 'Meals',    prep: '5–10',  e: '🍛' },
+    { id: 2, tone: '#9a3b12', name: 'Stall 2', cat: 'Drinks',   prep: '3–5',   e: '🥤' },
+    { id: 3, tone: '#8a5a00', name: 'Stall 3', cat: 'Snacks',   prep: '5–8',   e: '🍢' },
+    { id: 4, tone: '#5b1a3a', name: 'Stall 4', cat: 'Desserts', prep: '3–6',   e: '🍨' },
+    { id: 5, tone: '#2f5d3a', name: 'Stall 5', cat: 'Meals',    prep: '10–15', e: '🍳' },
+    { id: 6, tone: '#1f4f62', name: 'Stall 6', cat: 'Other',    prep: '5–10',  e: '🥪' }
   ],
   chips: ['All', 'Meals', 'Drinks', 'Snacks', 'Desserts', 'Other'],
   cats: ['Rice Meals', 'Silog Meals', 'Lutong Bahay', 'Merienda & Snacks', 'Drinks', 'Desserts'],
@@ -457,6 +457,26 @@ const obelisk = `<svg viewBox="0 0 240 360" role="img" aria-label="PUP Obelisk i
   </g>
 </svg>`;
 
+/* Brand mark: sun rising over the Lagoon, under a serving cloche */
+const logo = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#7A0000" stroke="#4A0D14" stroke-width="3"/><path d="M14 38a18 18 0 0136 0z" fill="#FFFAF0"/><path d="M22 38a10 10 0 0120 0z" fill="#F1B434"/><rect x="29" y="14" width="6" height="5" rx="2.5" fill="#FFFAF0"/><path d="M12 45q5-4 10 0t10 0 10 0 10 0" fill="none" stroke="#F1B434" stroke-width="3" stroke-linecap="round"/><path d="M18 52q4-3 8 0t8 0 8 0" fill="none" stroke="#FFFAF0" stroke-width="2.5" stroke-linecap="round" opacity=".7"/></svg>`;
+
+/* Home hero: pixel-style PUP Lagoon scene (pillars, sun, obelisk, building, reflections), built on a 4px grid */
+const lagoonScene = (() => {
+  const r = (f, x, y, w, h) => `<rect fill="${f}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+  let s = '';
+  for (let i = 0; i < 9; i++) s += r(i % 2 ? '#C98A16' : '#E3A82A', 0, 84 + i * 6, 360, i < 5 ? 3 : 2);   // sunset bands
+  s += `<path d="M144 136a36 36 0 0172 0z" fill="#F6E7C1"/>` + r('#7A0000', 150, 118, 60, 2) + r('#7A0000', 146, 126, 68, 2);
+  [30, 51, 72].forEach(x => { s += r('#F6E7C1', x, 36, 18, 100) + r('#E3A82A', x + 15, 36, 3, 100); });
+  s += r('#E3A82A', 22, 136, 76, 6) + '<g font-family="Cabinet Grotesk,Satoshi,serif" font-weight="900" font-size="24" fill="#7A0000" text-anchor="middle"><text x="39" y="96">P</text><text x="60" y="96">U</text><text x="81" y="96">P</text></g>';
+  s += `<path d="M279 12l5 16h-10z" fill="#F6E7C1"/>` + r('#F6E7C1', 274, 28, 10, 110) + r('#E3A82A', 281, 28, 3, 110) + r('#F6E7C1', 238, 76, 114, 6);
+  s += r('#E3A82A', 238, 82, 114, 56);
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 14; x++) if (x < 4 || x > 5) s += r((x * 7 + y * 3) % 11 === 0 ? '#F6E7C1' : '#7A0000', 242 + x * 8, 88 + y * 12, 5, 7);
+  [[0, 112, 20], [18, 118, 30], [100, 124, 40], [316, 122, 44]].forEach(([x, y, w]) => { s += r('#4A0D14', x, y, w, 138 - y); });
+  s += r('#4A0D14', 0, 138, 360, 52) + r('#E3A82A', 0, 138, 360, 3);
+  for (let i = 0; i < 22; i++) s += r(i % 3 ? '#E3A82A' : '#F6E7C1', (i * 53) % 330, 148 + (i % 7) * 6, 14 + (i * 7) % 34, 2);
+  return `<svg viewBox="0 0 360 190" shape-rendering="crispEdges" role="img" aria-label="Pixel illustration of the PUP Lagoon at sunset"><rect width="360" height="190" fill="#7A0000"/>${s}<defs><pattern id="ht" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="1.4" height="1.4" fill="#4A0D14" opacity=".35"/></pattern></defs><rect width="360" height="190" fill="url(#ht)"/></svg>`;
+})();
+
 /* Home-screen caption carousel */
 const SLIDES = [
   'Order in just a few taps',
@@ -470,10 +490,11 @@ const dotsMarkup = () => SLIDES.map((_, i) => `<i class="${i === S.slide ? 'on' 
 
 views.home = () => `<section class="screen welcome">
     <div class="welcome-intro">
-      <h1>Welcome to <em>PUPick</em></h1>
+      <div class="brand">${logo}<b>PUPick</b></div>
+      <h1>Order from PUP Lagoon, <em>your way</em></h1>
       <p>Choose a stall, select your items, and place your order.</p>
     </div>
-    <div class="hero">${obelisk}<p class="slide" id="slide">${SLIDES[S.slide]}</p><div class="dots" id="dots">${dotsMarkup()}</div></div>
+    <div class="hero">${lagoonScene}<p class="slide" id="slide">${SLIDES[S.slide]}</p><div class="dots" id="dots">${dotsMarkup()}</div></div>
     <div class="welcome-actions">
       <button class="btn-primary btn-lg" data-action="start">${ic.tray} Start Ordering</button>
       <div class="row">
@@ -734,7 +755,7 @@ function renderStalls() {
   const list = DATA.stalls.filter(s => (S.chip === 'All' || s.cat === S.chip) && matchesQuery(s));
 
   $('stallGrid').innerHTML = list.length
-    ? `<div class="grid">${list.map(s => `<article class="card tile">
+    ? `<div class="grid">${list.map(s => `<article class="card tile" style="--tone:${s.tone}">
         <div class="ph" aria-hidden="true">${s.e}</div>
         <div class="body">
           <h3>${s.name}</h3>
@@ -790,7 +811,7 @@ document.addEventListener('input', e => {
 
 views.menu = () => {
   const s = stallObj();
-  return `<section class="screen">
+  return `<section class="screen menu-theme" style="--tone:${s.tone}">
     ${screenHead({ title: esc(s.name), lede: `Estimated prep time: ${s.prep} min. Browse a category and add what you want to your order.`, back: 'to-stalls', step: stepLabel(2) })}
     <div class="menu">
       <nav class="cats" aria-label="Menu categories">
@@ -824,7 +845,7 @@ function openItemModal(id) {
   S.modal = { item: i, qty: 1, addons: new Set(), note: '', busy: false };
   showModal(`<div class="mhead"><h2>${i.name}</h2>${closeBtn('modal-close')}</div>
     <div class="modal-body scroll">
-    <div class="ph modal-ph">${i.e}</div>
+    <div class="ph modal-ph" style="--tone:${stallObj()?.tone || '#7a0000'}">${i.e}</div>
     <div class="modal-section item-info"><p class="muted">${i.desc}</p><p class="price">${peso(i.price)}</p></div>
     <div class="modal-section qty-row">
       <b>Quantity</b>
@@ -938,7 +959,7 @@ document.addEventListener('input', e => {
 
 views.cart = () => `<section class="screen">
   ${screenHead({ title: 'Your Order', lede: 'Review your order before confirming.', back: S.stall ? 'to-menu' : 'to-stalls', step: stepLabel(3), ledeId: 'cartLede' })}
-  <div id="cartView" class="split"></div>
+  <div id="cartView" class="split" style="--tone:${stallObj()?.tone || '#7a0000'}"></div>
 </section>`;
 
 function renderCart() {
