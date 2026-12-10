@@ -9,13 +9,13 @@
      Same role = same token: no one-off hex values in components. */
 
   /* Backgrounds and surfaces */
-  --color-bg-page: #f6f3f0;
-  --color-bg-subtle: #ece8e3;           /* tracks, inactive fills */
-  --color-surface: #ffffff;             /* cards, controls */
+  --color-bg-page: #f8edd5;
+  --color-bg-subtle: #eddcb6;           /* tracks, inactive fills */
+  --color-surface: #fffaf0;             /* cards, controls */
   --color-surface-elevated: #ffffff;    /* modals; separated by shadow and scrim, not tint */
-  --color-surface-hover: #fdf0cf;       /* pressed choice buttons */
+  --color-surface-hover: #fbe3a0;       /* pressed choice buttons */
   --color-surface-selected: #7a0000;    /* selected chips and categories (same as primary) */
-  --color-surface-disabled: #e9e4de;
+  --color-surface-disabled: #e8dcc0;
   --color-surface-inverse: #4a0d14;     /* toast */
   --color-backdrop: #1a1a1a;            /* letterbox outside the kiosk canvas */
   --color-scrim: rgba(42, 10, 14, .62); /* modal overlay */
@@ -25,7 +25,7 @@
   --color-primary: #7a0000;
   --color-primary-hover: #a02020;
   --color-primary-active: #4a0d14;
-  --color-primary-bg: #f6e1e3;          /* placeholder image gradient */
+  --color-primary-bg: #f3d9c8;          /* placeholder image gradient */
 
   /* Secondary: outlined / subordinate actions */
   --color-secondary: #ffffff;
@@ -34,7 +34,7 @@
 
   /* Accent: meaningful emphasis (cart pill, notices, badges) */
   --color-accent: #f1b434;
-  --color-accent-bg: #fdf0cf;
+  --color-accent-bg: #fbe7b0;
 
   /* Text */
   --color-text-primary: #212529;
@@ -46,9 +46,9 @@
   --color-text-on-accent: #4a0d14;
 
   /* Lines */
-  --color-border: #ddd7d0;              /* card edges (decorative) */
-  --color-border-strong: #82878d;       /* interactive control outlines (>= 3:1) */
-  --color-divider: #e7e2dc;             /* rules inside a surface */
+  --color-border: #e0c993;              /* card edges (decorative) */
+  --color-border-strong: #8a6a4f;       /* interactive control outlines (>= 3:1) */
+  --color-divider: #ecdcb8;             /* rules inside a surface */
 
   /* Feedback: always paired with text or an icon, never colour alone */
   --color-success: #1f7a45;
@@ -68,7 +68,7 @@
 
   --r: 20px;
   --r-sm: 12px;
-  --shadow: 0 2px 6px rgba(74, 13, 20, .08), 0 8px 24px rgba(74, 13, 20, .07);
+  --shadow: 0 4px 0 #4a0d14, 0 12px 22px rgba(74, 13, 20, .16);
   --fs: 20px;
   --page-pad: 2.5rem;   /* shared container edge: <main>, the cart pill and scroll regions key off it */
 
@@ -2007,3 +2007,72 @@ body {
   outline-offset: 2px;
   border-radius: var(--r-sm);
 }
+
+/* ==================== PUPICK BRAND LAYER ==================== */
+/* Printed-poster look: cream paper with halftone dots, ink-maroon outlines, tactile offset shadows.
+   Each stall sets --tone (script.js DATA.stalls) so vendors read as different while the system stays one. */
+:root { --ink: #4a0d14; --display: 'Cabinet Grotesk', 'Satoshi', system-ui, sans-serif; --dots: radial-gradient(rgba(122, 0, 0, .09) 1.3px, transparent 1.7px); }
+
+.kiosk { background: var(--dots) 0 0 / 14px 14px, var(--color-bg-page); }
+.kiosk::before { content: ''; position: absolute; inset: 0 0 auto; height: 14px; z-index: 6; pointer-events: none;
+  background: linear-gradient(var(--color-primary) 0 9px, var(--color-accent) 9px 14px); }
+main { padding-top: calc(var(--page-pad) + 14px); }
+
+h1, h2, h3, .price, .order-no, .fab, .btn-lg, .step-label, .fact-value { font-family: var(--display); }
+.screen-head h1 { font-size: 3rem; letter-spacing: -.01em; }
+.screen-head h1, .screen-head .lede { max-width: 100%; }
+.step-label { padding: .35rem 1rem; color: var(--ink); background: var(--color-accent); border: 2px solid var(--ink); border-radius: 99px; letter-spacing: .04em; }
+
+/* Buttons: pressable keys with a dark underside that collapses on touch */
+.btn-primary, .fab { border: 2px solid var(--ink); box-shadow: 0 5px 0 var(--ink); }
+.btn-secondary { border: 2px solid var(--ink); color: var(--ink); background: var(--color-surface); box-shadow: 0 4px 0 var(--ink); }
+.btn-quiet { color: var(--ink); }
+button:active:not(:disabled) { transform: translateY(3px); }
+.btn-primary:active:not(:disabled), .fab:active, .btn-secondary:active:not(:disabled) { box-shadow: 0 1px 0 var(--ink); }
+button:disabled { box-shadow: none; }
+.fab { font-size: 1.45rem; min-height: 84px; }
+.fab b { color: var(--color-accent); background: var(--ink); }
+.chip, .cat { border: 2px solid var(--ink); box-shadow: 0 3px 0 var(--ink); background: var(--color-surface); }
+.chip[aria-pressed="true"], .cat[aria-pressed="true"] { color: #fff; background: var(--tone, var(--color-primary)); border-color: var(--ink); box-shadow: 0 1px 0 var(--ink); transform: translateY(2px); }
+.cat { min-height: 76px; font-size: 1.25rem; }
+.search { border: 2px solid var(--ink); background: var(--color-surface); box-shadow: inset 0 3px 0 rgba(74, 13, 20, .12); }
+
+/* Surfaces */
+.card { border: 2px solid var(--ink); box-shadow: 0 5px 0 var(--ink); }
+.tile { box-shadow: 6px 7px 0 var(--ink); }
+.tile h3 { font-size: 1.5rem; color: var(--ink); }
+.tile .btn-primary { background: var(--tone, var(--color-primary)); }
+.tile .price { color: var(--tone, var(--color-primary)); }
+.badge { color: var(--ink); background: var(--color-accent); border: 2px solid var(--ink); }
+.ph { position: relative; overflow: hidden; font-size: 4rem; border-bottom: 2px solid var(--ink);
+  background: radial-gradient(rgba(255, 250, 240, .22) 1.6px, transparent 2px) 0 0 / 10px 10px,
+    radial-gradient(circle at 50% 54%, var(--color-surface) 0 30%, var(--color-accent) 31% 34%, transparent 35%), var(--tone, var(--color-primary)); }
+.line .ph { border: 2px solid var(--ink); border-radius: var(--r-sm); }
+.modal-ph { border-radius: var(--r-sm); border: 2px solid var(--ink); }
+.menu-theme .screen-head { padding-left: 1.4rem; border-left: 12px solid var(--tone); }
+.menu-theme .price { color: var(--tone); }
+
+/* Modals, toast, notices */
+.modal { border: 3px solid var(--ink); box-shadow: 0 10px 0 var(--ink), 0 30px 60px rgba(0, 0, 0, .35); }
+.toast { border: 2px solid var(--color-accent); }
+.notice { border: 2px dashed var(--ink); }
+.pay button { border: 3px solid var(--ink); box-shadow: 0 6px 0 var(--ink); }
+.order-card { background: var(--color-accent-bg); }
+.order-no { font-size: 6.5rem; color: var(--color-primary); }
+.rate-card, .pay-facts { background: var(--color-surface); }
+
+/* Home */
+.brand { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-bottom: var(--sp-3); }
+.brand svg { width: 84px; height: 84px; filter: drop-shadow(0 4px 0 var(--ink)); }
+.brand b { font-family: var(--display); font-size: 2.6rem; font-weight: 900; color: var(--color-primary); letter-spacing: -.02em; }
+.welcome { gap: var(--sp-5); }
+.welcome h1 { font-size: 4.4rem; letter-spacing: -.02em; }
+.welcome h1 em { font-style: normal; padding: 0 .25em; color: var(--ink); background: var(--color-accent); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink); display: inline-block; transform: rotate(-2deg); }
+.hero { width: 100%; padding: 0 0 1.5rem; overflow: hidden; color: #fffaf0; background: var(--color-primary); border: 3px solid var(--ink); box-shadow: 8px 9px 0 var(--ink); }
+.hero svg { width: 100%; margin: 0 0 var(--sp-4); }
+.slide { color: var(--color-accent); font-family: var(--display); font-size: 1.7rem; }
+.dots i { background: rgba(255, 250, 240, .4); }
+.dots i.on { background: var(--color-accent); }
+.welcome-actions { width: min(100%, 640px); }
+.welcome-actions .btn-primary { background: var(--color-primary); }
+.welcome-actions .btn-lg { min-height: 104px; font-size: 2rem; }
