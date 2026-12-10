@@ -9,19 +9,16 @@
 /* Replace DATA with the real PUP Lagoon stalls, menus and add-ons; DATA.items is generated from DATA.cats. */
 const DATA = {
   stalls: [
-    { id: 1, name: 'Stall 1', cat: 'Meals',    prep: '5–10',  e: '🍛' },
-    { id: 2, name: 'Stall 2', cat: 'Drinks',   prep: '3–5',   e: '🥤' },
-    { id: 3, name: 'Stall 3', cat: 'Snacks',   prep: '5–8',   e: '🍢' },
-    { id: 4, name: 'Stall 4', cat: 'Desserts', prep: '3–6',   e: '🍨' },
-    { id: 5, name: 'Stall 5', cat: 'Meals',    prep: '10–15', e: '🍳' },
-    { id: 6, name: 'Stall 6', cat: 'Other',    prep: '5–10',  e: '🥪' }
+    { id: 1, name: 'Stall 1', cat: 'Meals',    prep: '5–10' },
+    { id: 2, name: 'Stall 2', cat: 'Drinks',   prep: '3–5' },
+    { id: 3, name: 'Stall 3', cat: 'Snacks',   prep: '5–8' },
+    { id: 4, name: 'Stall 4', cat: 'Desserts', prep: '3–6' },
+    { id: 5, name: 'Stall 5', cat: 'Meals',    prep: '10–15' },
+    { id: 6, name: 'Stall 6', cat: 'Other',    prep: '5–10' }
   ],
   chips: ['All', 'Meals', 'Drinks', 'Snacks', 'Desserts', 'Other'],
   cats: ['Rice Meals', 'Silog Meals', 'Lutong Bahay', 'Merienda & Snacks', 'Drinks', 'Desserts'],
-  emoji: {
-    'Rice Meals': '🍚', 'Silog Meals': '🍳', 'Lutong Bahay': '🍲',
-    'Merienda & Snacks': '🍢', 'Drinks': '🥤', 'Desserts': '🍮'
-  },
+  custom: ['Rice Meals', 'Silog Meals', 'Lutong Bahay'],   // categories that open the item modal (add-ons, notes); other items add in one tap
   label: {
     'Rice Meals': 'Meal', 'Silog Meals': 'Meal', 'Lutong Bahay': 'Food Item',
     'Merienda & Snacks': 'Snack', 'Drinks': 'Drink', 'Desserts': 'Dessert'
@@ -39,7 +36,7 @@ DATA.items = DATA.cats.flatMap((cat, ci) => [1, 2].map(n => ({
   name: `${DATA.label[cat]} ${n + (ci % 2 ? 2 : 0)}`,
   desc: 'Short placeholder description.',
   price: 40 + ci * 15 + n * 20,
-  e: DATA.emoji[cat]
+  custom: DATA.custom.includes(cat)
 })));
 
 const IDLE_MS = 60000;      // inactivity before the "still there?" warning
@@ -51,6 +48,8 @@ const FAB_SCREENS = ['menu'];   // screens that show the floating cart pill
 const MODAL_FADE_MS = 120;  // must match .overlay.is-closing in styles.css
 const SWAP_LOCK_MS = 350;   // taps right after a screen/modal swap are ignored (stops double-tap carry-over)
 const TOTAL_STEPS = 4;
+const STEP_NAMES = ['Stall', 'Menu', 'Review', 'Payment'];
+const STEP_OF = { stalls: 1, menu: 2, cart: 3, payment: 4, placed: 4 };
 
 /* ---------- Global state ---------- */
 const fresh = () => ({
@@ -77,6 +76,7 @@ const ic = {
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
   close:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 };
+ic.dish = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7a2 2 0 002 2v9M11 3v7a2 2 0 01-2 2M7 3v5M17 21V3c-2.5 1.5-3.5 4-3.5 8 0 1.5 1 2 3.5 2"/></svg>';
 ic.plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 /* ---------- Utilities ---------- */
 const $ = id => document.getElementById(id);
@@ -117,21 +117,23 @@ function go(screen) {
   $('screen').focus({ preventScroll: true });
 }
 
-/* Shared screen header: [Back ... Step n of N] / title / supporting line */
+/* Shared screen header: [Back] / title / supporting line. Progress is drawn by renderStepper(), not here. */
 const stepLabel = n => `Step ${n} of ${TOTAL_STEPS}`;
 
-const stepMark = step => {
-  const m = /^Step (\d)/.exec(step);
-  return m
-    ? `<span class="progress" role="img" aria-label="${step}">${Array.from({ length: TOTAL_STEPS }, (_, i) => `<i class="${i < +m[1] ? 'on' : ''}"></i>`).join('')}<b>${step}</b></span>`
-    : `<span class="step-label">${step}</span>`;
-};
+/* Fixed checkout progress bar (#stepper, outside <main>): same position and size on every step; only the state changes */
+function renderStepper() {
+  const bar = $('stepper');
+  const n = STEP_OF[S.screen] || 0;
+  bar.hidden = !n;
+  if (!n) return;
+  bar.setAttribute('aria-label', stepLabel(n));
+  bar.innerHTML = `<span class="step-count">${stepLabel(n)}</span><ol>${STEP_NAMES.map((name, i) => `<li class="${i + 1 < n ? 'done' : i + 1 === n ? 'on' : ''}"${i + 1 === n ? ' aria-current="step"' : ''}>${name}</li>`).join('')}</ol>`;
+}
 
 function screenHead({ title, lede = '', back = '', backLabel = '', step = '', center = false, ledeId = '', icon = '' }) {
   return `<header class="screen-head${center ? ' is-center' : ''}">
     <div class="head-nav">
       ${back ? `<button class="btn-quiet back" data-action="${back}"${backLabel ? ` aria-label="${backLabel}"` : ''}>${ic.back} Back</button>` : ''}
-      ${step ? stepMark(step) : ''}
     </div>
     ${icon ? `<div class="head-icon" aria-hidden="true">${icon}</div>` : ''}
     <h1>${title}</h1>
@@ -162,12 +164,9 @@ function renderScreen() {
   fab.setAttribute('aria-label', cartLabel(t.count));
   syncFabSafeArea();
 
+  renderStepper();
   main.innerHTML = views[S.screen]();
   hooks[S.screen]?.();
-
-  /* Home owns the caption carousel: run it only while Home is showing. */
-  if (S.screen === 'home') startCarousel();
-  else stopCarousel();
 }
 
 /* ---------- Cart pill (#fab) ---------- */
@@ -185,8 +184,8 @@ function syncFabSafeArea() {
 /* ---------- Modal system ---------- */
 /* One overlay, one shell (#modal), two kinds of content (modal.dataset.kind):
      'dialog'   short, centered alert or confirmation built with showDialog() (idle warning, confirmations)
-     'content'  titled panel with a Close button, left-aligned (item picker, queue, help)
-   Both share the overlay, width cap, padding, radius, shadow and entrance/exit motion in styles.css. */
+     'content'  titled panel with a Close icon, left-aligned (item picker, queue, help), optional fixed footer
+   Both are centered and share the overlay, width cap, padding, radius, shadow and entrance/exit motion in styles.css. */
 const isModalOpen = () => {
   const o = $('overlay');
   return !o.hidden && !o.classList.contains('is-closing');
@@ -195,6 +194,7 @@ const isModalOpen = () => {
 /* While a modal is up, the screen and cart pill cannot be tapped, focused or read by assistive tech */
 function setBackgroundInert(on) {
   $('screen').inert = on;
+  $('stepper').inert = on;
   $('fab').inert = on;
 }
 
@@ -263,7 +263,8 @@ function showDialog({ icon, tone = 'gold', title, message, extra = '', actions }
 }
 
 const closeBtn = (action = 'close') =>
-  `<button class="btn-secondary" data-action="${action}" aria-label="Close">${ic.close} Close</button>`;
+  `<button class="btn-ghost btn-round" data-action="${action}" aria-label="Close">${ic.close}</button>`;
+const footClose = `<div class="modal-foot"><button class="btn-secondary" data-action="close">Close</button></div>`;
 
 /* Swaps the current modal for a yes/no dialog; "confirm-no" restores the previous modal (or closes if none).
    The safe choice is the outlined button on the left; the destructive one is red on the right. */
@@ -425,66 +426,67 @@ window.addEventListener('resize', () => {
 });
 
 /* ==================== SCREEN: HOME ==================== */
-/* Welcome screen: intro, obelisk illustration, caption carousel, Start Ordering / View Queue / How It Works.
-   Owns the carousel timers (timers.car, timers.carSwap) and the queue and help modals it opens. */
+/* Welcome screen: PUPick welcome, campus illustration, Start Ordering (primary) and View Queue / How It Works (tertiary).
+   Owns the queue and help modals it opens. */
 
-const CAROUSEL_MS = 3500;
-const CAROUSEL_FADE_MS = 250;
-
-/* Home-screen caption carousel */
-const SLIDES = [
-  'Order in just a few taps',
-  'Browse stalls and menus',
-  'Pay at the stall',
-  'Spend less time waiting',
-  'Pick up when your order is ready'
-];
-
-const dotsMarkup = () => SLIDES.map((_, i) => `<i class="${i === S.slide ? 'on' : ''}"></i>`).join('');
+/* Hero: one elevation drawing. Campus landmarks are filled halftone shapes; the same shapes carry fine gold line work
+   (ledges, floor lines, window rows, obelisk joints). The whole scene is mirrored into the lagoon. */
+const HERO_ART = `<svg class="hero-art" viewBox="0 0 1080 820" role="img" aria-label="Illustration of the PUP campus at sunset beside the lagoon">
+  <defs>
+    <pattern id="ht" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2.2" cy="2.2" r="1.5" fill="#5b0f17"/><circle cx="6.7" cy="6.7" r="1.5" fill="#5b0f17"/></pattern>
+    <linearGradient id="dith" x1="0" y1="0" x2="0" y2="1"><stop offset=".4" stop-color="#000"/><stop offset=".66" stop-color="#fff"/></linearGradient>
+    <mask id="dm"><rect width="1080" height="640" fill="url(#dith)"/></mask>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f8ecc4"/><stop offset="1" stop-color="#e3b04a"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#e8b53e" stop-opacity=".38"/><stop offset="1" stop-color="#e8b53e" stop-opacity="0"/></radialGradient>
+    <linearGradient id="rf" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#000"/></linearGradient>
+    <mask id="rm"><rect y="620" width="1080" height="200" fill="url(#rf)"/></mask>
+    <pattern id="sk" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.6" fill="#e8b53e"/><circle cx="9" cy="9" r="1.6" fill="#e8b53e"/></pattern>
+    <linearGradient id="skg" x1="0" y1="0" x2="0" y2="1"><stop offset=".04" stop-color="#000"/><stop offset="1" stop-color="#fff" stop-opacity=".7"/></linearGradient>
+    <mask id="skm"><rect width="1080" height="620" fill="url(#skg)"/></mask>
+    <g id="scene">
+      <ellipse cx="540" cy="420" rx="430" ry="270" fill="url(#glow)"/>
+            <path d="M335 420a205 205 0 0 1 410 0z" fill="url(#sun)"/><path d="M335 420a205 205 0 0 1 410 0z" fill="url(#ht)" mask="url(#dm)"/>
+      <path d="M0 420V330q36-44 88-14 30-30 72 2 32-12 44 30 18 8 22 34 16 10 16 38z" fill="#4a0b12"/>
+      <path d="M980 420v-70q30-30 62-8 20-10 38 12v66z" fill="#4a0b12"/>
+      <g fill="#6a0d15"><rect x="430" y="388" width="40" height="32"/><rect x="474" y="372" width="26" height="48"/><rect x="590" y="384" width="34" height="36"/><rect x="560" y="400" width="26" height="20"/></g>
+      <g fill="#f1e2b8" stroke="#e8b53e" stroke-width="2"><rect x="62" y="40" width="88" height="364"/><rect x="164" y="40" width="88" height="364"/><rect x="266" y="40" width="88" height="364"/></g>
+      <g fill="url(#ht)" opacity=".5"><rect x="62" y="230" width="88" height="174"/><rect x="164" y="230" width="88" height="174"/><rect x="266" y="230" width="88" height="174"/></g>
+      <g stroke="#c98f2a" stroke-width="1.5" fill="none"><path d="M62 62h88M164 62h88M266 62h88M62 388h88M164 388h88M266 388h88M72 62v326M174 62v326M276 62v326M140 62v326M242 62v326M344 62v326"/></g>
+      <g font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="58" fill="#7a0000" text-anchor="middle"><text x="106" y="190">P</text><text x="208" y="190">U</text><text x="310" y="190">P</text></g>
+      <path d="M44 420v-16h326v16z" fill="#e8b53e"/>
+      <path d="M800 404L812 40 826 -10 840 40 852 404z" fill="#f1e2b8" stroke="#e8b53e" stroke-width="2"/>
+      <path d="M826 0V400M812 40h28M809 150h34M806 280h40" stroke="#c98f2a" stroke-width="1.5" fill="none"/><path d="M826 -10l14 50 12 364H826z" fill="url(#ht)" opacity=".55"/>
+      <rect x="640" y="304" width="384" height="100" fill="#7f0f17" stroke="#e8b53e" stroke-width="2"/><rect x="630" y="294" width="404" height="10" fill="#f1e2b8"/>
+      <path d="M650 326h364M650 350h364M650 374h364" stroke="#e8b53e" stroke-width="2.5" opacity=".85"/>
+      <path d="M654 338h360M654 362h360M654 386h360" stroke="#f6e6b8" stroke-width="7" stroke-dasharray="9 23" opacity=".6"/>
+      <path d="M780 404h92v16h-92z" fill="#e8b53e"/>
+    </g>
+  </defs>
+  <rect width="1080" height="620" fill="url(#sk)" mask="url(#skm)" opacity=".55"/>
+  <g stroke="#e8b53e" stroke-width="3" stroke-linecap="round" opacity=".65"><path d="M120 70h300M650 40h330M230 140h180M700 210h260M90 290h200M470 250h110M560 345h200"/></g>
+  <g transform="translate(0 200)"><use href="#scene"/><path d="M0 420h1080" stroke="#e8b53e" stroke-width="3"/></g>
+  <g transform="translate(0 1240) scale(1 -1)" mask="url(#rm)" opacity=".8"><g transform="translate(0 200)"><use href="#scene"/></g></g>
+  <g stroke="#e8b53e" stroke-width="3" stroke-linecap="round" opacity=".6"><path d="M80 656h260M470 650h200M760 662h220M160 700h150M560 694h280M300 750h180M700 746h120"/></g>
+</svg>`;
 
 views.home = () => `<section class="screen welcome">
     <div class="welcome-panel">
       <div class="welcome-intro">
-        <p class="kicker">PUP Lagoon food stalls</p>
-        <h1>Pick a stall.<br>Pick your meal.<br>Pick it up.</h1>
-        <p>Choose a stall, select your items, and place your order.</p>
+        <p class="kicker">Welcome to</p>
+        <h1 aria-label="PUPick">PUP<span>ick</span></h1>
+        <p class="tagline"><span>Pick a stall.</span> <span>Pick your meal.</span> <span>Pick it up.</span></p>
       </div>
-      <div class="plates" aria-hidden="true">${DATA.stalls.map(s => `<i>${s.e}</i>`).join('')}</div>
-      <div class="hero"><p class="slide" id="slide">${SLIDES[S.slide]}</p><div class="dots" id="dots">${dotsMarkup()}</div></div>
+      ${HERO_ART}
     </div>
     <div class="welcome-actions">
-      <button class="btn-primary btn-lg" data-action="start">${ic.tray} Start Ordering</button>
+      <button class="btn-primary btn-lg" data-action="start">Start Ordering</button>
+      <p class="muted">You pay at the stall after you order.</p>
       <div class="row">
-        <button class="btn-secondary" data-action="queue">View Queue</button>
-        <button class="btn-secondary" data-action="help">How It Works</button>
+        <button class="btn-ghost" data-action="queue">View Queue</button>
+        <button class="btn-ghost" data-action="help">How It Works</button>
       </div>
     </div>
   </section>`;
-
-/* Caption fades out (.swap), text and dots update at the low point, then it fades back in */
-function startCarousel() {
-  clearInterval(timers.car);
-  timers.car = setInterval(() => {
-    const slide = $('slide');
-    if (!slide) return;
-    S.slide = (S.slide + 1) % SLIDES.length;
-    slide.classList.add('swap');
-    clearTimeout(timers.carSwap);
-    timers.carSwap = setTimeout(() => {
-      const el = $('slide');
-      const dots = $('dots');
-      if (!el || !dots) return;
-      el.textContent = SLIDES[S.slide];
-      dots.innerHTML = dotsMarkup();
-      el.classList.remove('swap');
-    }, CAROUSEL_FADE_MS);
-  }, CAROUSEL_MS);
-}
-
-function stopCarousel() {
-  clearInterval(timers.car);
-  clearTimeout(timers.carSwap);
-}
 
 /* ---------- Order tracking (QR view) ---------- */
 /* One shared tracking view: opened by Home's View Queue and by the Complete screen's Track Your Order.
@@ -665,7 +667,7 @@ function openTracking() {
       <div class="qr-code" role="img" aria-label="QR code that opens the PUPick order tracking website">${qrMarkup(TRACKING_URL)}</div>
       <p class="qr-instruction">Scan the QR code with your phone to track your order.</p>
       <p class="muted">No phone? Ask a staff member nearby.</p>
-    </div>`);
+    </div>${footClose}`);
   armTrackingTimeout();
 }
 
@@ -676,9 +678,9 @@ Object.assign(ACTIONS, {
   queue: openTracking,
   help: () => showModal(`<div class="mhead"><h2>How It Works</h2>${closeBtn()}</div>
     <div class="modal-body scroll">
-      <ol class="modal-list"><li>Tap <b>Start Ordering</b>.</li><li>Choose a stall, then add items to your cart.</li><li>Review your order, then confirm it.</li><li>Pay at the stall using your order number.</li></ol>
-      <p class="muted">Need more help? Ask a staff member nearby.</p>
-    </div>`)
+      <ol class="modal-list"><li><b>Pick a stall.</b> Tap Start Ordering, then choose a stall.</li><li><b>Pick your meal.</b> Add items to your order and confirm it.</li><li><b>Pick it up.</b> Pay at the stall with your order number, then collect your food.</li></ol>
+      <p class="muted">Need help? Ask a staff member nearby.</p>
+    </div>${footClose}`)
 });
 
 /* ==================== SCREEN: STALLS ==================== */
@@ -686,7 +688,7 @@ Object.assign(ACTIONS, {
    (the dialog itself is the shared confirmDialog). */
 
 views.stalls = () => `<section class="screen">
-  ${screenHead({ title: 'Choose a Stall', lede: 'Choose a stall to browse its menu, or search for a dish.', back: 'to-home', step: stepLabel(1) })}
+  ${screenHead({ title: 'Choose a Stall', lede: 'Search for a dish or choose a stall to see its menu.', back: 'to-home', step: stepLabel(1) })}
   <div class="toolbar">
     <label class="search">${ic.search}<input id="q" type="search" value="${esc(S.q)}" placeholder="Search stalls or dishes..." aria-label="Search stalls or dishes"></label>
     <button class="btn-quiet" data-action="clear-filters">Clear Filters</button>
@@ -713,11 +715,11 @@ function renderStalls() {
 
   $('stallGrid').innerHTML = list.length
     ? `<div class="stall-list">${list.map(s => `<article class="stall">
-        <div class="ph" aria-hidden="true">${s.e}</div>
+        <div class="ph" aria-hidden="true"><b>${s.id}</b></div>
         <div><h3>${s.name}</h3><div class="meta"><span class="muted">${s.cat}</span><span class="badge">${s.prep} min prep</span></div></div>
         <button class="btn-primary" data-action="stall" data-v="${s.id}" aria-label="View menu for ${s.name}">View Menu</button>
       </article>`).join('')}</div>`
-    : '<div class="empty"><div class="em">🔍</div><h3>No stalls found</h3><p>Try another search or clear the filters.</p></div>';
+    : '<div class="empty"><div class="em">${ic.search}</div><h3>No stalls found</h3><p>Try another search or clear the filters.</p></div>';
   resetScroll($('stallGrid'));
 }
 
@@ -765,25 +767,29 @@ document.addEventListener('input', e => {
 views.menu = () => {
   const s = stallObj();
   return `<section class="screen">
-    ${screenHead({ title: esc(s.name), lede: `Estimated prep time: ${s.prep} min. Browse a category and add what you want to your order.`, back: 'to-stalls', step: stepLabel(2) })}
+    ${screenHead({ title: esc(s.name), lede: `Estimated prep time: ${s.prep} min`, back: 'to-stalls', step: stepLabel(2) })}
     <div class="menu">
       <nav class="cats" aria-label="Menu categories">
-        ${DATA.cats.map(c => `<button class="cat" data-action="cat" data-v="${c}" aria-pressed="${c === S.cat}">${DATA.emoji[c]} ${c}</button>`).join('')}
+        ${DATA.cats.map(c => `<button class="cat" data-action="cat" data-v="${c}" aria-pressed="${c === S.cat}">${c}</button>`).join('')}
       </nav>
-      <div id="menuGrid" class="grid scroll bleed pad-fab"></div>
+      <div id="menuGrid" class="grid scroll pad-fab"></div>
     </div>
   </section>`;
 };
+
+/* Product image when the item has one (item.img); otherwise a neutral textured tile */
+const tile = (i, cls = '') => `<div class="ph ${cls}" aria-hidden="true">${i.img ? `<img src="${esc(i.img)}" alt="">` : ic.dish}</div>`;
 
 function renderMenu() {
   const list = DATA.items.filter(i => i.cat === S.cat);
   $('menuGrid').innerHTML = list.length
     ? list.map(i => `<article class="item">
-        <div class="ph" aria-hidden="true">${i.e}</div>
+        ${tile(i)}
         <div class="body">
           <h3>${i.name}</h3>
-          <span class="muted">${i.desc}</span>
-          <div class="row"><span class="price">${peso(i.price)}</span><button class="btn-primary" data-action="item" data-v="${i.id}" aria-label="Add ${i.name} to cart">${ic.plus} Add</button></div>
+          <p class="muted">${i.desc}</p>
+          <span class="price">${peso(i.price)}</span>
+          <button class="btn-tonal btn-block" data-action="item" data-v="${i.id}" aria-label="${i.custom ? 'Customize' : 'Add'} ${i.name}">${i.custom ? 'Customize' : `${ic.plus} Add`}</button>
         </div>
       </article>`).join('')
     : '<div class="empty">No items available in this category.</div>';
@@ -798,10 +804,10 @@ function openItemModal(id) {
   S.modal = { item: i, qty: 1, addons: new Set(), note: '', busy: false };
   showModal(`<div class="mhead"><h2>${i.name}</h2>${closeBtn('modal-close')}</div>
     <div class="modal-body scroll">
-    <div class="ph modal-ph">${i.e}</div>
+    ${tile(i, 'modal-ph')}
     <div class="modal-section item-info"><p class="muted">${i.desc}</p><p class="price">${peso(i.price)}</p></div>
     <div class="modal-section qty-row">
-      <b>Quantity</b>
+      <h3>Quantity</h3>
       <div class="step">
         <button data-action="mq-" aria-label="Decrease quantity">−</button>
         <output id="mq">1</output>
@@ -809,15 +815,15 @@ function openItemModal(id) {
       </div>
     </div>
     <section class="modal-section">
-      <h3>Optional Add-ons</h3>
+      <h3>Add-ons <span class="muted">(optional)</span></h3>
       <div class="opts">${DATA.addons.map(a => `<label class="opt"><input type="checkbox" data-addon="${a.id}"><span>${a.name}</span><span>+₱${a.price}</span></label>`).join('')}</div>
     </section>
     <div class="modal-section field">
-      <label for="note"><b>Order Notes</b></label>
+      <label for="note"><h3>Order Notes</h3></label>
       <textarea id="note" maxlength="120" placeholder="Add a note (optional)"></textarea>
     </div>
     </div>
-    <div class="modal-foot"><button class="btn-primary btn-lg btn-block" id="addBtn" data-action="add-cart"></button></div>`);
+    <div class="modal-foot"><button class="btn-secondary" data-action="modal-close">Cancel</button><button class="btn-primary" id="addBtn" data-action="add-cart"></button></div>`);
   updateModal();
 }
 
@@ -856,23 +862,29 @@ function bumpCart() {
   badge.classList.add('bump');
 }
 
+function pushToCart(item, qty = 1, addons = [], note = '') {
+  const key = item.id + addons.map(a => a.id).join() + note;
+  const existing = S.cart.find(l => l.key === key);
+  if (existing) existing.qty += qty;
+  else S.cart.push({ uid: ++uid, key, id: item.id, name: item.name, price: item.price, qty, addons, note });
+  bumpCart();
+  toast(`${item.name} added to your cart`);
+}
+
 function addToCart() {
   const m = S.modal;
   if (!m || m.busy) return;
   m.busy = true;
   $('addBtn').disabled = true;
-
-  const addons = DATA.addons.filter(a => m.addons.has(a.id));
-  const note = $('note').value.trim();
-  const key = m.item.id + addons.map(a => a.id).join() + note;
-  const existing = S.cart.find(l => l.key === key);
-
-  if (existing) existing.qty += m.qty;
-  else S.cart.push({ uid: ++uid, key, id: m.item.id, name: m.item.name, e: m.item.e, price: m.item.price, qty: m.qty, addons, note });
-
   closeModal();
-  bumpCart();
-  toast(`${m.item.name} added to your cart`);
+  pushToCart(m.item, m.qty, DATA.addons.filter(a => m.addons.has(a.id)), $('note').value.trim());
+}
+
+/* Items without options skip the modal: one tap adds one, the pill bumps and a toast confirms (cart handles quantity) */
+function startItem(id) {
+  const i = DATA.items.find(x => x.id === id);
+  if (i.custom) openItemModal(id);
+  else pushToCart(i);
 }
 
 Object.assign(ACTIONS, {
@@ -881,7 +893,7 @@ Object.assign(ACTIONS, {
     document.querySelectorAll('.cat').forEach(c => c.setAttribute('aria-pressed', c.dataset.v === v));
     renderMenu();
   },
-  item: openItemModal,
+  item: startItem,
   'mq+': () => { S.modal.qty = Math.min(20, S.modal.qty + 1); updateModal(); },
   'mq-': () => { S.modal.qty = Math.max(1, S.modal.qty - 1); updateModal(); },
   'add-cart': addToCart,
@@ -922,7 +934,7 @@ function renderCart() {
   const wait = s ? s.prep : '5–10';
 
   const lines = S.cart.map(l => `<div class="line">
-      <div class="ph" aria-hidden="true">${l.e}</div>
+      <div class="ph" aria-hidden="true">${ic.dish}</div>
       <div class="line-info">
         <b>${esc(l.name)}</b>
         <div class="muted">${l.addons.map(a => esc(a.name)).join(', ') || 'No add-ons'}${l.note ? ` · “${esc(l.note)}”` : ''}</div>
@@ -933,14 +945,14 @@ function renderCart() {
         <output>${l.qty}</output>
         <button data-action="inc" data-v="${l.uid}" aria-label="Increase quantity">+</button>
       </div>
-      <button class="btn-secondary btn-icon" data-action="remove" data-v="${l.uid}" aria-label="Remove ${esc(l.name)} from cart">${ic.close}</button>
+      <button class="btn-ghost btn-icon" data-action="remove" data-v="${l.uid}" aria-label="Remove ${esc(l.name)} from cart">${ic.close}</button>
     </div>`).join('');
 
   $('cartLede').textContent = S.cart.length
     ? `${t.count} item${t.count > 1 ? 's' : ''}${s ? ` from ${esc(s.name)}` : ''}. Review your order before confirming.`
     : 'Your cart is empty. Add an item from the menu.';
 
-  const empty = '<div class="empty"><div class="em">🛒</div><h3>Your cart is empty</h3><p>Add an item from the menu to get started.</p></div>';
+  const empty = '<div class="empty"><div class="em">${ic.cart}</div><h3>Your cart is empty</h3><p>Add an item from the menu to get started.</p></div>';
 
   /* Only the item list scrolls (.cart-lines, once the order outgrows the screen). It is rebuilt on every
      change, so its scroll position is carried over instead of jumping back to the top. */
