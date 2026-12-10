@@ -7,15 +7,16 @@
   <title>PUPick</title>
 
   <!-- ==================== FONTS & STYLES ==================== -->
-  <link rel="preconnect" href="https://api.fontshare.com">
-  <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
-  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900,400i,700i&display=swap">
+  <!-- Open Sans is the only typeface; four weights, no italics. Offline kiosk: self-host these files and replace the link. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
   <!-- ==================== KIOSK FRAME ==================== -->
-  <!-- renderScreen() in script.js fills #stepper (checkout progress, fixed position) and #screen (each screen's header included) and the #fab label.
+  <!-- renderScreen() in script.js fills #stepper (checkout progress segments, pinned to the Back row) and #screen (each screen's header included) and the #fab label.
        The modal overlay and toast live inside .kiosk so they scale with the canvas on smaller displays. -->
   <div class="kiosk">
     <nav class="stepper" id="stepper" aria-label="Checkout progress" hidden></nav>
