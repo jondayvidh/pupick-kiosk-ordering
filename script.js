@@ -9,12 +9,12 @@
 /* Replace DATA with the real PUP Lagoon stalls, menus and add-ons; DATA.items is generated from DATA.cats. */
 const DATA = {
   stalls: [
-    { id: 1, tone: '#7a0000', name: 'Stall 1', cat: 'Meals',    prep: '5–10',  e: '🍛' },
-    { id: 2, tone: '#9a3b12', name: 'Stall 2', cat: 'Drinks',   prep: '3–5',   e: '🥤' },
-    { id: 3, tone: '#8a5a00', name: 'Stall 3', cat: 'Snacks',   prep: '5–8',   e: '🍢' },
-    { id: 4, tone: '#5b1a3a', name: 'Stall 4', cat: 'Desserts', prep: '3–6',   e: '🍨' },
-    { id: 5, tone: '#2f5d3a', name: 'Stall 5', cat: 'Meals',    prep: '10–15', e: '🍳' },
-    { id: 6, tone: '#1f4f62', name: 'Stall 6', cat: 'Other',    prep: '5–10',  e: '🥪' }
+    { id: 1, name: 'Stall 1', cat: 'Meals',    prep: '5–10',  e: '🍛' },
+    { id: 2, name: 'Stall 2', cat: 'Drinks',   prep: '3–5',   e: '🥤' },
+    { id: 3, name: 'Stall 3', cat: 'Snacks',   prep: '5–8',   e: '🍢' },
+    { id: 4, name: 'Stall 4', cat: 'Desserts', prep: '3–6',   e: '🍨' },
+    { id: 5, name: 'Stall 5', cat: 'Meals',    prep: '10–15', e: '🍳' },
+    { id: 6, name: 'Stall 6', cat: 'Other',    prep: '5–10',  e: '🥪' }
   ],
   chips: ['All', 'Meals', 'Drinks', 'Snacks', 'Desserts', 'Other'],
   cats: ['Rice Meals', 'Silog Meals', 'Lutong Bahay', 'Merienda & Snacks', 'Drinks', 'Desserts'],
@@ -77,6 +77,7 @@ const ic = {
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
   close:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 };
+ic.plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 /* ---------- Utilities ---------- */
 const $ = id => document.getElementById(id);
 const cartLabel = n => `Open cart, ${n} item${n === 1 ? '' : 's'}`;
@@ -119,11 +120,18 @@ function go(screen) {
 /* Shared screen header: [Back ... Step n of N] / title / supporting line */
 const stepLabel = n => `Step ${n} of ${TOTAL_STEPS}`;
 
+const stepMark = step => {
+  const m = /^Step (\d)/.exec(step);
+  return m
+    ? `<span class="progress" role="img" aria-label="${step}">${Array.from({ length: TOTAL_STEPS }, (_, i) => `<i class="${i < +m[1] ? 'on' : ''}"></i>`).join('')}<b>${step}</b></span>`
+    : `<span class="step-label">${step}</span>`;
+};
+
 function screenHead({ title, lede = '', back = '', backLabel = '', step = '', center = false, ledeId = '', icon = '' }) {
   return `<header class="screen-head${center ? ' is-center' : ''}">
     <div class="head-nav">
       ${back ? `<button class="btn-quiet back" data-action="${back}"${backLabel ? ` aria-label="${backLabel}"` : ''}>${ic.back} Back</button>` : ''}
-      ${step ? `<span class="step-label">${step}</span>` : ''}
+      ${step ? stepMark(step) : ''}
     </div>
     ${icon ? `<div class="head-icon" aria-hidden="true">${icon}</div>` : ''}
     <h1>${title}</h1>
@@ -150,7 +158,7 @@ function renderScreen() {
   const t = calculateTotals();
 
   fab.hidden = !FAB_SCREENS.includes(S.screen);
-  fab.innerHTML = `${ic.cart} Cart (<b id="cc">${t.count}</b>)`;
+  fab.innerHTML = `<span class="fab-l">${ic.cart} Review Order <b id="cc">${t.count}</b></span><span class="fab-sum" id="cs">${peso(t.total)}</span>`;
   fab.setAttribute('aria-label', cartLabel(t.count));
   syncFabSafeArea();
 
@@ -423,60 +431,6 @@ window.addEventListener('resize', () => {
 const CAROUSEL_MS = 3500;
 const CAROUSEL_FADE_MS = 250;
 
-/* Home-screen illustration: a symmetrical PUP Obelisk (star, collar, shaft, pedestal, stepped base) */
-const obelisk = `<svg viewBox="0 0 240 360" role="img" aria-label="PUP Obelisk illustration">
-  <g fill="none" stroke="#7A0000" stroke-linejoin="round">
-    <polygon points="120,14 131,46 164,46 137,66 147,99 120,79 93,99 103,66 76,46 109,46" fill="#F1B434" stroke-width="3"/>
-    <polygon points="120,27 126,50 149,50 131,63 138,86 120,72 102,86 109,63 91,50 114,50" fill="#FFFDF7" stroke-width="1.5"/>
-    <path d="M120 27 L120 72 M91 50 L120 72 M149 50 L120 72" stroke="#C98A16" stroke-width="1.25"/>
-  </g>
-  <g fill="#7A0000" stroke="#7A0000" stroke-linejoin="round">
-    <path d="M107 82 L120 93 L133 82 L133 106 L120 116 L107 106 Z" stroke-width="2.5"/>
-    <path d="M113 91 L120 97 L127 91 L127 105 L120 111 L113 105 Z" fill="#F1B434" stroke-width="1.5"/>
-  </g>
-  <g fill="#7A0000" stroke="#7A0000" stroke-linejoin="round">
-    <path d="M107 105 L120 96 L133 105 L157 267 L83 267 Z" stroke-width="3"/>
-    <path d="M113 115 L120 110 L127 115 L144 255 L96 255 Z" fill="#FFFDF7" stroke-width="2"/>
-    <path d="M112 128 L116 125 L116 246 L101 246 Z" fill="#FFFDF7" stroke-width="1.5"/>
-    <path d="M124 125 L128 128 L139 246 L124 246 Z" fill="#FFFDF7" stroke-width="1.5"/>
-    <line x1="120" y1="111" x2="120" y2="255" stroke="#F1B434" stroke-width="1.5"/>
-    <path d="M108 120 H132" fill="none" stroke="#F1B434" stroke-width="1.25"/>
-  </g>
-  <g stroke="#7A0000" stroke-linejoin="round">
-    <path d="M83 256 H157 L164 269 H76 Z" fill="#F1B434" stroke-width="2.5"/>
-    <rect x="76" y="269" width="88" height="23" fill="#FFFDF7" stroke-width="3"/>
-    <rect x="85" y="275" width="28" height="11" fill="#FFFDF7" stroke="#F1B434" stroke-width="1.5"/>
-    <rect x="127" y="275" width="28" height="11" fill="#FFFDF7" stroke="#F1B434" stroke-width="1.5"/>
-    <path d="M70 292 H170 L176 303 H64 Z" fill="#7A0000" stroke-width="2.5"/>
-  </g>
-  <g stroke="#7A0000" stroke-linejoin="round">
-    <path d="M58 303 H182 L188 317 H52 Z" fill="#7A0000" stroke-width="2.5"/>
-    <line x1="52" y1="317" x2="188" y2="317" stroke="#F1B434" stroke-width="2"/>
-    <path d="M47 317 H193 L198 332 H42 Z" fill="#7A0000" stroke-width="2.5"/>
-    <rect x="38" y="332" width="164" height="16" rx="1" fill="#7A0000" stroke-width="3"/>
-  </g>
-</svg>`;
-
-/* Brand mark: sun rising over the Lagoon, under a serving cloche */
-const logo = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#7A0000" stroke="#4A0D14" stroke-width="3"/><path d="M14 38a18 18 0 0136 0z" fill="#FFFAF0"/><path d="M22 38a10 10 0 0120 0z" fill="#F1B434"/><rect x="29" y="14" width="6" height="5" rx="2.5" fill="#FFFAF0"/><path d="M12 45q5-4 10 0t10 0 10 0 10 0" fill="none" stroke="#F1B434" stroke-width="3" stroke-linecap="round"/><path d="M18 52q4-3 8 0t8 0 8 0" fill="none" stroke="#FFFAF0" stroke-width="2.5" stroke-linecap="round" opacity=".7"/></svg>`;
-
-/* Home hero: pixel-style PUP Lagoon scene (pillars, sun, obelisk, building, reflections), built on a 4px grid */
-const lagoonScene = (() => {
-  const r = (f, x, y, w, h) => `<rect fill="${f}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
-  let s = '';
-  for (let i = 0; i < 9; i++) s += r(i % 2 ? '#C98A16' : '#E3A82A', 0, 84 + i * 6, 360, i < 5 ? 3 : 2);   // sunset bands
-  s += `<path d="M144 136a36 36 0 0172 0z" fill="#F6E7C1"/>` + r('#7A0000', 150, 118, 60, 2) + r('#7A0000', 146, 126, 68, 2);
-  [30, 51, 72].forEach(x => { s += r('#F6E7C1', x, 36, 18, 100) + r('#E3A82A', x + 15, 36, 3, 100); });
-  s += r('#E3A82A', 22, 136, 76, 6) + '<g font-family="Cabinet Grotesk,Satoshi,serif" font-weight="900" font-size="24" fill="#7A0000" text-anchor="middle"><text x="39" y="96">P</text><text x="60" y="96">U</text><text x="81" y="96">P</text></g>';
-  s += `<path d="M279 12l5 16h-10z" fill="#F6E7C1"/>` + r('#F6E7C1', 274, 28, 10, 110) + r('#E3A82A', 281, 28, 3, 110) + r('#F6E7C1', 238, 76, 114, 6);
-  s += r('#E3A82A', 238, 82, 114, 56);
-  for (let y = 0; y < 4; y++) for (let x = 0; x < 14; x++) if (x < 4 || x > 5) s += r((x * 7 + y * 3) % 11 === 0 ? '#F6E7C1' : '#7A0000', 242 + x * 8, 88 + y * 12, 5, 7);
-  [[0, 112, 20], [18, 118, 30], [100, 124, 40], [316, 122, 44]].forEach(([x, y, w]) => { s += r('#4A0D14', x, y, w, 138 - y); });
-  s += r('#4A0D14', 0, 138, 360, 52) + r('#E3A82A', 0, 138, 360, 3);
-  for (let i = 0; i < 22; i++) s += r(i % 3 ? '#E3A82A' : '#F6E7C1', (i * 53) % 330, 148 + (i % 7) * 6, 14 + (i * 7) % 34, 2);
-  return `<svg viewBox="0 0 360 190" shape-rendering="crispEdges" role="img" aria-label="Pixel illustration of the PUP Lagoon at sunset"><rect width="360" height="190" fill="#7A0000"/>${s}<defs><pattern id="ht" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="1.4" height="1.4" fill="#4A0D14" opacity=".35"/></pattern></defs><rect width="360" height="190" fill="url(#ht)"/></svg>`;
-})();
-
 /* Home-screen caption carousel */
 const SLIDES = [
   'Order in just a few taps',
@@ -489,12 +443,15 @@ const SLIDES = [
 const dotsMarkup = () => SLIDES.map((_, i) => `<i class="${i === S.slide ? 'on' : ''}"></i>`).join('');
 
 views.home = () => `<section class="screen welcome">
-    <div class="welcome-intro">
-      <div class="brand">${logo}<b>PUPick</b></div>
-      <h1>Order from PUP Lagoon, <em>your way</em></h1>
-      <p>Choose a stall, select your items, and place your order.</p>
+    <div class="welcome-panel">
+      <div class="welcome-intro">
+        <p class="kicker">PUP Lagoon food stalls</p>
+        <h1>Pick a stall.<br>Pick your meal.<br>Pick it up.</h1>
+        <p>Choose a stall, select your items, and place your order.</p>
+      </div>
+      <div class="plates" aria-hidden="true">${DATA.stalls.map(s => `<i>${s.e}</i>`).join('')}</div>
+      <div class="hero"><p class="slide" id="slide">${SLIDES[S.slide]}</p><div class="dots" id="dots">${dotsMarkup()}</div></div>
     </div>
-    <div class="hero">${lagoonScene}<p class="slide" id="slide">${SLIDES[S.slide]}</p><div class="dots" id="dots">${dotsMarkup()}</div></div>
     <div class="welcome-actions">
       <button class="btn-primary btn-lg" data-action="start">${ic.tray} Start Ordering</button>
       <div class="row">
@@ -755,14 +712,10 @@ function renderStalls() {
   const list = DATA.stalls.filter(s => (S.chip === 'All' || s.cat === S.chip) && matchesQuery(s));
 
   $('stallGrid').innerHTML = list.length
-    ? `<div class="grid">${list.map(s => `<article class="card tile" style="--tone:${s.tone}">
+    ? `<div class="stall-list">${list.map(s => `<article class="stall">
         <div class="ph" aria-hidden="true">${s.e}</div>
-        <div class="body">
-          <h3>${s.name}</h3>
-          <span class="muted">${s.cat}</span>
-          <span class="badge">${s.prep} min prep</span>
-          <div class="row"><button class="btn-primary btn-block" data-action="stall" data-v="${s.id}">View Menu</button></div>
-        </div>
+        <div><h3>${s.name}</h3><div class="meta"><span class="muted">${s.cat}</span><span class="badge">${s.prep} min prep</span></div></div>
+        <button class="btn-primary" data-action="stall" data-v="${s.id}" aria-label="View menu for ${s.name}">View Menu</button>
       </article>`).join('')}</div>`
     : '<div class="empty"><div class="em">🔍</div><h3>No stalls found</h3><p>Try another search or clear the filters.</p></div>';
   resetScroll($('stallGrid'));
@@ -811,13 +764,13 @@ document.addEventListener('input', e => {
 
 views.menu = () => {
   const s = stallObj();
-  return `<section class="screen menu-theme" style="--tone:${s.tone}">
+  return `<section class="screen">
     ${screenHead({ title: esc(s.name), lede: `Estimated prep time: ${s.prep} min. Browse a category and add what you want to your order.`, back: 'to-stalls', step: stepLabel(2) })}
     <div class="menu">
       <nav class="cats" aria-label="Menu categories">
         ${DATA.cats.map(c => `<button class="cat" data-action="cat" data-v="${c}" aria-pressed="${c === S.cat}">${DATA.emoji[c]} ${c}</button>`).join('')}
       </nav>
-      <div id="menuGrid" class="grid is-menu scroll bleed pad-fab"></div>
+      <div id="menuGrid" class="grid scroll bleed pad-fab"></div>
     </div>
   </section>`;
 };
@@ -825,12 +778,12 @@ views.menu = () => {
 function renderMenu() {
   const list = DATA.items.filter(i => i.cat === S.cat);
   $('menuGrid').innerHTML = list.length
-    ? list.map(i => `<article class="card tile">
+    ? list.map(i => `<article class="item">
         <div class="ph" aria-hidden="true">${i.e}</div>
         <div class="body">
           <h3>${i.name}</h3>
           <span class="muted">${i.desc}</span>
-          <div class="row"><span class="price">${peso(i.price)}</span><button class="btn-primary" data-action="item" data-v="${i.id}">Add to Cart</button></div>
+          <div class="row"><span class="price">${peso(i.price)}</span><button class="btn-primary" data-action="item" data-v="${i.id}" aria-label="Add ${i.name} to cart">${ic.plus} Add</button></div>
         </div>
       </article>`).join('')
     : '<div class="empty">No items available in this category.</div>';
@@ -845,7 +798,7 @@ function openItemModal(id) {
   S.modal = { item: i, qty: 1, addons: new Set(), note: '', busy: false };
   showModal(`<div class="mhead"><h2>${i.name}</h2>${closeBtn('modal-close')}</div>
     <div class="modal-body scroll">
-    <div class="ph modal-ph" style="--tone:${stallObj()?.tone || '#7a0000'}">${i.e}</div>
+    <div class="ph modal-ph">${i.e}</div>
     <div class="modal-section item-info"><p class="muted">${i.desc}</p><p class="price">${peso(i.price)}</p></div>
     <div class="modal-section qty-row">
       <b>Quantity</b>
@@ -896,6 +849,7 @@ function bumpCart() {
   const badge = $('cc');
   const count = calculateTotals().count;
   badge.textContent = count;
+  $('cs').textContent = peso(calculateTotals().total);
   $('fab').setAttribute('aria-label', cartLabel(count));
   badge.classList.remove('bump');
   void badge.offsetWidth; // force reflow so the animation restarts
@@ -959,7 +913,7 @@ document.addEventListener('input', e => {
 
 views.cart = () => `<section class="screen">
   ${screenHead({ title: 'Your Order', lede: 'Review your order before confirming.', back: S.stall ? 'to-menu' : 'to-stalls', step: stepLabel(3), ledeId: 'cartLede' })}
-  <div id="cartView" class="split" style="--tone:${stallObj()?.tone || '#7a0000'}"></div>
+  <div id="cartView" class="split"></div>
 </section>`;
 
 function renderCart() {
