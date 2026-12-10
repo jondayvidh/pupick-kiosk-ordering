@@ -15,9 +15,10 @@
 <body>
 
   <!-- ==================== KIOSK FRAME ==================== -->
-  <!-- renderScreen() in script.js fills #screen (each screen's header included) and the #fab label.
+  <!-- renderScreen() in script.js fills #stepper (checkout progress, fixed position) and #screen (each screen's header included) and the #fab label.
        The modal overlay and toast live inside .kiosk so they scale with the canvas on smaller displays. -->
   <div class="kiosk">
+    <nav class="stepper" id="stepper" aria-label="Checkout progress" hidden></nav>
     <main id="screen" tabindex="-1"></main>
     <button class="fab" id="fab" data-action="open-cart" aria-label="Open cart" hidden></button>
 
