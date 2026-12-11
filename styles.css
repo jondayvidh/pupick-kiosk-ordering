@@ -4,8 +4,8 @@
    Texture lives only in illustrations and image tiles; page backgrounds stay clean.
    Every size, weight, colour, space, radius and shadow below comes from these tokens. */
 :root {
-  /* ---- Typography: one family, six sizes, four weights ---- */
-  --font: 'Open Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* ---- Typography: Inter only, six sizes, four weights ---- */
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --fs-sm: 18px;        /* captions, labels, badges, notices, supporting text */
   --fs-md: 22px;        /* body, controls, inputs, lede */
   --fs-lg: 28px;        /* card and item titles, prices, large buttons, quantities */
@@ -15,7 +15,7 @@
   --fs-brand: 244px;    /* PUPick wordmark (artwork, not part of the text scale) */
   --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700;
   --lh-display: 1; --lh-heading: 1.15; --lh-body: 1.4;
-  --ls-brand: -.035em; --ls-display: -.025em; --ls-heading: -.01em; --ls-body: 0;
+  --ls-brand: -.045em; --ls-display: -.03em; --ls-heading: -.02em; --ls-body: -.011em;   /* Inter tracks tighter as it gets larger */
   /* Roles: weight size/line-height family. Use these instead of picking sizes ad hoc. */
   --type-display: var(--fw-bold) var(--fs-display)/var(--lh-display) var(--font);
   --type-title-1: var(--fw-bold) var(--fs-2xl)/1.05 var(--font);
@@ -33,7 +33,7 @@
   --ink: #2a1013; --ink-2: #5b4a45; --line: #e6d9bf; --line-strong: #8a6a4f;
   --ok: #17603a; --ok-bg: #dff3e7; --warn: #7a4800; --warn-bg: #fff1d6; --err: #b3261e; --err-bg: #fbe3e1; --info: #174a85; --info-bg: #e6f0fb;
   --disabled: #8a8f94; --focus: #1e5fa8; --color-surface: #fff; --backdrop: #121212;
-  --hero-top: #4a0b12; --hero-flat: #5a0d14; --hero-text: #f6e6b8;   /* landing panel: --hero-flat must match the top band of the illustration */
+  --hero-top: #4a0b12; --hero-flat: #5a0d14; --hero-text: #f6e6b8;  /* landing panel: --hero-flat must match the top band of the illustration */
 
   /* ---- Space (4-based), control height, page margin ---- */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 40px; --s-8: 48px; --s-9: 64px;
@@ -57,7 +57,7 @@
 * { box-sizing: border-box; margin: 0; touch-action: manipulation; scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-body { display: grid; place-items: center; font: var(--type-body); letter-spacing: var(--ls-body); color: var(--ink); background: var(--backdrop); -webkit-tap-highlight-color: transparent; user-select: none; }
+body { display: grid; place-items: center; font: var(--type-body); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; letter-spacing: var(--ls-body); color: var(--ink); background: var(--backdrop); -webkit-tap-highlight-color: transparent; user-select: none; }
 svg { flex: none; width: 1.4em; height: 1.4em; }
 input, textarea { user-select: text; }
 :focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; }
@@ -171,17 +171,17 @@ textarea { width: 100%; min-height: 96px; padding: var(--s-4); font: inherit; ba
 .fab .fab-sum { padding: var(--s-3) var(--s-5); font-weight: var(--fw-bold); color: var(--maroon-deep); background: var(--gold); border-radius: var(--r); font-variant-numeric: tabular-nums; }
 
 /* ==================== HOME ==================== */
-/* Surface layering: the maroon panel is the base of the whole screen and bleeds 2px past every edge (clipped by <main>),
-   so no sub-pixel seam can expose the cream kiosk behind it. The cream action area is a sheet laid over it with
-   rounded top corners, so the corners show maroon, never a sliver of the underlying surface. */
-.welcome { --bleed: 2px; --sheet-r: 56px; flex: 1; margin: calc(-1 * var(--bleed)); animation-name: fade; background: var(--hero-flat); }
-.welcome-panel { position: relative; display: flex; flex: 1; flex-direction: column; justify-content: space-between; padding: 120px 0 0; overflow: hidden; color: var(--cream); background: linear-gradient(180deg, var(--hero-top) 0, var(--hero-flat) 30%, var(--hero-flat)); }
+/* Surface layering: the red panel keeps its rounded bottom corners. It bleeds 2px past the top and sides of the screen
+   (clipped by <main>), so no sub-pixel seam can expose the cream kiosk behind it. The cream under its curved corners
+   is the action area's own surface, so the corners blend into the section below with no second layer. */
+.welcome { --bleed: 2px; --panel-r: 56px; flex: 1; margin: calc(-1 * var(--bleed)); animation-name: fade; background: var(--cream); }
+.welcome-panel { position: relative; display: flex; flex: 1; flex-direction: column; justify-content: space-between; padding: 120px 0 0; overflow: hidden; color: var(--cream); background: linear-gradient(180deg, var(--hero-top) 0, var(--hero-flat) 30%, var(--hero-flat)); border-radius: 0 0 var(--panel-r) var(--panel-r); }
 .welcome-intro { padding: 0 var(--pad); text-align: center; }
 .welcome-intro .kicker { font: var(--fw-medium) var(--fs-lg)/var(--lh-heading) var(--font); color: var(--gold); }
 .welcome h1 { margin-top: var(--s-1); font: var(--fw-bold) var(--fs-brand)/.95 var(--font); letter-spacing: var(--ls-brand); }
 .welcome h1 span { color: var(--gold); }
-.hero-art { display: block; width: 100%; height: auto; margin-top: var(--s-5); }
-.welcome-actions { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--s-4); margin-top: calc(-1 * var(--sheet-r)); padding: 44px calc(var(--pad) + var(--bleed)) calc(var(--s-8) + var(--bleed)); background: var(--cream); border-radius: var(--sheet-r) var(--sheet-r) 0 0; }
+.hero-art { display: block; flex: none; width: 100%; height: auto; margin-top: var(--s-5); }
+.welcome-actions { display: flex; flex-direction: column; align-items: center; gap: var(--s-4); padding: 44px calc(var(--pad) + var(--bleed)) calc(var(--s-8) + var(--bleed)); }
 .welcome-actions .btn-lg { width: 100%; min-height: 128px; font-size: var(--fs-xl); }
 .welcome-actions .row { gap: var(--s-7); margin-top: var(--s-1); } .welcome-actions .btn-ghost { min-height: var(--ctl); }
 
