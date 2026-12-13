@@ -175,10 +175,12 @@ textarea { width: 100%; min-height: 96px; padding: var(--s-4); font: inherit; ba
 .welcome-intro > :nth-child(3) { animation-delay: .3s; }
 .hero-art { animation: fade 1.2s ease .15s both; }
 .hero-art .fl { animation: fly var(--dur) var(--st) var(--dl) infinite; }
-.hero-art .wm, .hero-art .wd { opacity: 0; }
-.hero-art .wu { animation: wing-up var(--fd) steps(1, end) infinite; }
-.hero-art .wm { animation: wing-mid var(--fd) steps(1, end) infinite; }
-.hero-art .wd { animation: wing-down var(--fd) steps(1, end) infinite; }
+.hero-art .f1, .hero-art .f2, .hero-art .f3, .hero-art .f4 { opacity: 0; }
+.hero-art .f0 { animation: wing-0 var(--fd) steps(1, end) infinite; }
+.hero-art .f1 { animation: wing-1 var(--fd) steps(1, end) infinite; }
+.hero-art .f2 { animation: wing-2 var(--fd) steps(1, end) infinite; }
+.hero-art .f3 { animation: wing-3 var(--fd) steps(1, end) infinite; }
+.hero-art .f4 { animation: wing-4 var(--fd) steps(1, end) infinite; }
 .welcome-actions { animation: rise .7s cubic-bezier(.2, .7, .2, 1) .5s both; }
 
 .qr-view { display: flex; flex-direction: column; align-items: center; gap: var(--s-4); text-align: center; }
@@ -329,9 +331,11 @@ textarea { width: 100%; min-height: 96px; padding: var(--s-4); font: inherit; ba
 @keyframes pop { from { opacity: 0; transform: scale(.9); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes fly { from { transform: translateX(var(--x0)); } to { transform: translateX(var(--x1)); } }
-@keyframes wing-up { 0% { opacity: 1; } 25%, 100% { opacity: 0; } }
-@keyframes wing-mid { 0%, 50% { opacity: 0; } 25% { opacity: 1; } 75% { opacity: 1; } }
-@keyframes wing-down { 0%, 75%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes wing-0 { 0% { opacity: 1; } 12.5% { opacity: 0; } }
+@keyframes wing-1 { 0% { opacity: 0; } 12.5% { opacity: 1; } 25% { opacity: 0; } 87.5% { opacity: 1; } }
+@keyframes wing-2 { 0% { opacity: 0; } 25% { opacity: 1; } 37.5% { opacity: 0; } 75% { opacity: 1; } 87.5% { opacity: 0; } }
+@keyframes wing-3 { 0% { opacity: 0; } 37.5% { opacity: 1; } 50% { opacity: 0; } 62.5% { opacity: 1; } 75% { opacity: 0; } }
+@keyframes wing-4 { 0% { opacity: 0; } 50% { opacity: 1; } 62.5% { opacity: 0; } }
 @keyframes bump { 40% { transform: scale(1.35); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
