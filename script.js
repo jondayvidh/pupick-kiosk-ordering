@@ -296,8 +296,8 @@ function fitKiosk() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const fit = Math.min(w / KIOSK_W, h / KIOSK_H);
-  // Phones use the fluid mobile layout. Portrait screens (real kiosks) fill the display and
-  // may scale up; landscape desktop previews keep a small margin around the kiosk frame.
+  // Phones use the fluid mobile layout. Every other screen shows the same portrait canvas,
+  // scaled proportionally and centered. Landscape screens keep a small margin around it.
   const scale = w <= MOBILE_MAX ? 1 : Math.min(MAX_SCALE, h > w ? fit : fit * 0.95);
   document.documentElement.style.setProperty('--kiosk-scale', +scale.toFixed(4));
 }
@@ -328,7 +328,7 @@ function renderStepper() {
     bar.innerHTML = `<div class="step-text" aria-hidden="true"></div><ol class="segs">${STEP_NAMES.map(() => '<li class="seg"><span class="sr-only"></span></li>').join('')}</ol>`;
   }
   bar.setAttribute('aria-label', `Checkout progress, step ${n} of ${STEP_NAMES.length}`);
-  bar.querySelector('.step-text').innerHTML = `<b>Step ${n} of ${STEP_NAMES.length}</b> · ${STEP_NAMES[n - 1]}`;
+  bar.querySelector('.step-text').innerHTML = `<b>Step ${n} of ${STEP_NAMES.length}</b>`;
   bar.querySelectorAll('.seg').forEach((seg, i) => {
     const state = i + 1 < n ? 'done' : i + 1 === n ? 'on' : '';
     seg.className = state ? `seg is-${state}` : 'seg';
@@ -339,9 +339,7 @@ function renderStepper() {
 
 function screenHead({ title, lede, back, center, ledeId, icon }) {
   return `<header class="screen-head${center ? ' is-center' : ''}">
-    <div class="head-nav">
-      ${back ? `<button class="btn-quiet" data-action="${back}">${ic.back} Back</button>` : ''}
-    </div>
+    <div class="head-nav">${back ? `<button class="btn-quiet" data-action="${back}">${ic.back} Back</button>` : ''}</div>
     ${icon ? `<div class="head-icon" aria-hidden="true">${icon}</div>` : ''}
     <h1>${title}</h1>
     <p class="lede"${ledeId ? ` id="${ledeId}"` : ''}>${lede}</p>
@@ -380,7 +378,7 @@ const setBackgroundInert = on => ['screen', 'stepper', 'fab'].forEach(id => { $(
 
 // Every content modal has exactly one close control: the round button in its header.
 const modalHead = (title, action = 'close') =>
-  `<div class="mhead"><h2>${title}</h2><button class="btn-ghost btn-round" data-action="${action}" aria-label="Close">${ic.close}</button></div>`;
+  `<div class="mhead"><h2>${title}</h2><button class="btn-round" data-action="${action}" aria-label="Close">${ic.close}</button></div>`;
 
 function showModal(html, kind = 'content') {
   markSwap();
@@ -448,8 +446,8 @@ function confirmDialog(title, message, yes, yesAction, no = 'Keep Editing') {
     tone: 'danger',
     title,
     message,
-    actions: `<button class="btn-secondary" data-action="confirm-no">${no}</button>
-      <button class="btn-danger" data-action="${yesAction}">${yes}</button>`
+    actions: `<button class="btn-secondary btn-lg" data-action="confirm-no">${no}</button>
+      <button class="btn-danger btn-lg" data-action="${yesAction}">${yes}</button>`
   });
 }
 
@@ -576,7 +574,7 @@ function openHelp() {
   showModal(`${modalHead('How It Works')}
     <div class="modal-body scroll">
       <ol class="modal-list"><li><b>Pick a stall.</b> Tap Start Ordering, then choose a stall or search for a dish.</li><li><b>Build your order.</b> Add items, customize them, then review your order.</li><li><b>Pay at the stall.</b> Show your order summary to the staff, pay there, and they will prepare your food.</li></ol>
-      <p class="muted">This kiosk can't send orders to stalls yet, so the staff will use your summary. Need help? Ask a staff member nearby.</p>
+      <p class="muted">Need help? Ask a staff member nearby.</p>
     </div>`);
 }
 
@@ -621,7 +619,7 @@ function dishCard(i) {
       <p class="muted">at <b>${esc(s.name)}</b> · ${esc(i.cat)}</p>
       <div class="meta"><span class="price">${peso(i.price)}</span>${i.opts.length ? '<span class="badge">Customizable</span>' : ''}</div>
     </div>
-    <button class="btn-tonal" data-action="goto-item" data-v="${i.id}" aria-label="View ${esc(i.name)} in the ${esc(s.name)} menu">View in Menu</button>
+    <button class="btn-primary" data-action="goto-item" data-v="${i.id}" aria-label="View ${esc(i.name)} in the ${esc(s.name)} menu">View in Menu</button>
   </article>`;
 }
 
@@ -776,13 +774,13 @@ function openItemModal(item, line = null) {
           <button id="qInc" data-action="mq+" aria-label="Increase quantity">+</button>
         </div>
       </div>
-      ${item.opts.map(optionGroup).join('')}
+      ${item.opts.length ? `<div class="opt-groups">${item.opts.map(optionGroup).join('')}</div>` : ''}
       <div class="modal-section field">
         <label for="note"><h3>Order Notes <span class="muted">Optional</span></h3></label>
         <textarea id="note" rows="2" maxlength="120" placeholder="Example: no onions, sauce on the side" enterkeyhint="done" autocapitalize="sentences"></textarea>
       </div>
     </div>
-    <div class="modal-foot"><button class="btn-primary" id="addBtn" data-action="add-cart"></button></div>`);
+    <div class="modal-foot"><button class="btn-primary btn-lg" id="addBtn" data-action="add-cart"></button></div>`);
   restoreModal();
 }
 
@@ -889,7 +887,7 @@ function renderCart(focusSel) {
         ${l.note ? `<div class="muted">Note: “${esc(l.note)}”</div>` : ''}
         <div class="muted">${peso(unitPrice(l))} each</div>
       </div>
-      <button class="btn-ghost btn-icon" data-action="remove" data-v="${l.uid}" aria-label="Remove ${name} from your order">${ic.close}</button>
+      <button class="btn-round" data-action="remove" data-v="${l.uid}" aria-label="Remove ${name} from your order">${ic.close}</button>
       <div class="line-ctl">
         <div class="step">
           <button data-action="dec" data-v="${l.uid}" aria-label="Decrease quantity of ${name}"${l.qty <= 1 ? ' disabled' : ''}>−</button>
@@ -916,8 +914,8 @@ function renderCart(focusSel) {
       <dl><div class="sum tot"><dt>Total</dt><dd>${peso(total)}</dd></div></dl>
     </aside>
     <div class="row actions">
-      <button class="btn-secondary" data-action="to-menu">Back to Menu</button>
-      <button class="btn-primary" data-action="confirm"${count ? '' : ' disabled'}>Confirm Order</button>
+      <button class="btn-secondary btn-lg" data-action="to-menu">Back to Menu</button>
+      <button class="btn-primary btn-lg" data-action="confirm"${count ? '' : ' disabled'}>Confirm Order</button>
     </div>`;
 
   const list = view.querySelector('.cart-lines');
@@ -1031,7 +1029,6 @@ views.summary = () => {
         ${lines}
         <dl><div class="sum tot"><dt>Total</dt><dd>${peso(o.total)}</dd></div></dl>
       </div>
-      <p class="notice"><b>Demo notice:</b> this kiosk can't send orders to stalls yet. Show this summary to the staff so they can prepare your order after you pay.</p>
       <div class="sum-actions" id="sumActions"></div>
     </div>
   </section>`;
@@ -1052,7 +1049,7 @@ function renderSummary() {
 
   box.innerHTML = `<div class="kiosk-only">${status}</div>
     <div class="done-actions">
-      <button class="btn-secondary btn-lg kiosk-only" id="printBtn" data-action="print"${st === 'printing' ? ' disabled' : ''}>${printLabel}</button>
+      <button class="btn-secondary btn-lg kiosk-only" id="printBtn" data-action="print"${st === 'printing' ? ' disabled aria-busy="true"' : ''}>${printLabel}</button>
       <button class="btn-primary btn-lg" data-action="new-order">Start New Order</button>
     </div>
     <p class="muted kiosk-only">This screen clears itself after a minute of inactivity.</p>`;
