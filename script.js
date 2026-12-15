@@ -9,7 +9,7 @@ const IDLE_MS = 60000;
 const WARN_S = 10;
 const SUMMARY_IDLE_MS = 60000;
 
-const MODAL_FADE_MS = 120;
+const MODAL_OUT_MS = 320; // keep in step with the exit transitions of .overlay and .modal in styles.css
 const SWAP_LOCK_MS = 350;
 const TOAST_MS = 2200;
 const UNDO_MS = 5000;
@@ -25,179 +25,212 @@ const STEP_NAMES = ['Stall', 'Menu', 'Review', 'Summary'];
 const STEP_OF = { stalls: 1, menu: 2, cart: 3, summary: 4 };
 const HERO_PHRASES = ['Pick a stall.', 'Pick a meal.', 'Pick it up.'];
 
-const ic = {
-  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
-  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
-  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
-  cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.5l2.2 10.5h9.6L19.5 8H6.4"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg>',
-  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
-  warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.5v.2"/></svg>',
-  dish: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h16a8 8 0 01-16 0z"/><path d="M12 6v3M3 14h18"/></svg>',
-  flame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.5 3.5 5 5.5 5 10.5a5 5 0 01-10 0c0-2.2 1-3.6 2.2-4.8.2 1.4.9 2.3 1.8 2.8C11 8.5 10.7 5.5 12 3z"/></svg>',
-  bowl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18c0 5-4 8.5-9 8.5S3 16 3 11z"/><path d="M8 22h8M8 4c-1 1.2 1 2.2 0 3.5M12 4c-1 1.2 1 2.2 0 3.5M16 4c-1 1.2 1 2.2 0 3.5"/></svg>',
-  skewer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 4"/><circle cx="8.5" cy="15.5" r="2.4"/><circle cx="12.5" cy="11.5" r="2.4"/><circle cx="16.5" cy="7.5" r="2.4"/></svg>',
-  cup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1.4 12.2a1 1 0 01-1 .8H8.4a1 1 0 01-1-.8z"/><path d="M5 8h14M13 8l2.5-5"/></svg>',
-  sundae: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11h14l-2 5.5a3 3 0 01-2.8 2H9.8a3 3 0 01-2.8-2z"/><path d="M12 19v2.5M8.5 21.5h7M7.5 11a4.5 4.5 0 019 0"/></svg>'
-};
-
 /* ---------- Sample menu data ----------
    Illustrative stall concepts and dishes only. They are not real PUP Lagoon vendors,
    menus or prices. Each stall owns its categories, items and customization options.
    Option groups: one() = choose one (first choice is preselected), any() = optional extras.
-   Items without options are added to the order with a single tap. */
+   Items without options are added to the order with a single tap.
+   Shared add-ons live in the price book X, so the same extra costs the same at every stall. */
 const ch = (id, name, price = 0) => ({ id, name, price });
 const one = (id, label, choices) => ({ id, label, multi: false, choices });
 const any = (id, label, choices) => ({ id, label, multi: true, choices });
 const food = (name, price, desc, opts = []) => ({ name, price, desc, opts });
 const size = up => one('size', 'Size', [ch('reg', 'Regular'), ch('lrg', 'Large', up)]);
 
+const X = {
+  rice: ch('xrice', 'Extra rice', 15),
+  garlic: ch('xgarlic', 'Extra garlic rice', 25),
+  egg: ch('fegg', 'Fried egg', 15),
+  xegg: ch('xegg', 'Extra egg', 15),
+  boiled: ch('begg', 'Hard-boiled egg', 15),
+  atchara: ch('atchara', 'Atchara', 10),
+  bagoong: ch('bagoong', 'Extra bagoong', 10),
+  chicharon: ch('chicharon', 'Chicharon', 15),
+  tokwa: ch('tokwa', 'Fried tokwa', 15),
+  lumpia: ch('lumpia', 'Lumpiang Shanghai (3 pcs)', 30),
+  pandesal: ch('pandesal', 'Pandesal (3 pcs)', 15),
+  puto: ch('puto', 'Puto (3 pcs)', 25),
+  puso: ch('puso', 'Puso (hanging rice)', 10),
+  flan: ch('flan', 'Leche flan slice', 20),
+  ube: ch('ube', 'Ube halaya', 20),
+  scoop: ch('scoop', 'Ice cream scoop', 25)
+};
+const VINEGAR = ch('suka', 'Spiced vinegar');
+const KETCHUP = ch('ketchup', 'Banana ketchup');
+const TOYO = ch('toyo', 'Soy sauce and calamansi');
+
 const RICE = one('rice', 'Rice', [ch('plain', 'Plain rice'), ch('garlic', 'Garlic rice', 10)]);
-const MEAL = [RICE, any('extra', 'Extras', [ch('rice', 'Extra rice', 15), ch('egg', 'Fried egg', 15), ch('atchara', 'Atchara', 10)])];
-const SILOG = [
-  one('egg', 'Egg', [ch('sunny', 'Sunny side up'), ch('scram', 'Scrambled'), ch('hard', 'Hard-fried')]),
-  any('extra', 'Extras', [ch('rice', 'Extra rice', 15), ch('egg', 'Extra egg', 15)])
-];
-const SOUP = [size(20), any('top', 'Toppings', [ch('egg', 'Hard-boiled egg', 15), ch('tokwa', 'Fried tokwa', 15)])];
-const PANCIT = [size(25), any('extra', 'Extras', [ch('egg', 'Hard-boiled egg', 15), ch('lumpia', 'Lumpiang shanghai (3 pcs)', 30)])];
 const SWEET = one('sweet', 'Sweetness', [ch('100', '100% sugar'), ch('50', '50% sugar'), ch('25', '25% sugar')]);
-const DRINK = up => [size(up), SWEET];
-const BALL_SAUCE = [one('sauce', 'Sauce', [ch('sweet', 'Sweet sauce'), ch('spicy', 'Spicy sauce'), ch('both', 'Sweet and spicy')])];
-const VINEGAR = [one('sauce', 'Dipping sauce', [ch('vinegar', 'Spiced vinegar'), ch('sweet', 'Sweet sauce')])];
+const dip = (...choices) => one('dip', 'Dipping sauce', choices);
+const meal = (extras, ...mid) => [RICE, ...mid, any('extra', 'Extras', extras)];
+const silog = (...mid) => [
+  one('egg', 'Egg', [ch('sunny', 'Sunny side up'), ch('scram', 'Scrambled'), ch('hard', 'Hard-fried')]),
+  ...mid,
+  any('extra', 'Extras', [X.garlic, X.xegg, X.atchara])
+];
+const STICK = [dip(VINEGAR, ch('sili', 'Extra spicy vinegar')), any('extra', 'Extras', [X.puso])];
+const pancit = (...extras) => [size(25), any('extra', 'Extras', extras)];
+const bowl = (...tops) => [size(20), any('top', 'Toppings', tops)];
+const SABAW = [any('extra', 'Extras', [X.rice])];
+const FISH_SAUCE = [one('sauce', 'Sauce', [ch('sweet', 'Sweet sauce'), ch('spicy', 'Spicy sauce'), ch('both', 'Sweet and spicy')])];
+const KWEK_SAUCE = [one('sauce', 'Sauce', [ch('suka', 'Spiced vinegar'), ch('sweet', 'Sweet sauce'), ch('both', 'Sweet and spicy')])];
 
 const DATA = {
-  chips: ['All', 'Meals', 'Grilled', 'Snacks', 'Drinks', 'Desserts'],
+  chips: ['All', 'Meals', 'Grilled', 'Soups', 'Snacks', 'Drinks', 'Desserts'],
   stalls: [
     {
-      id: 1, code: 'HK', name: 'Hapag Kainan', cat: 'Meals', icon: ic.dish, prep: '8–12',
+      id: 1, code: 'HL', name: 'Hapag Lokal', cat: 'Rice Meals', tags: ['Meals'], prep: '8–12',
       desc: 'Home-style ulam and rice meals',
       cats: [
-        { name: 'Ulam', items: [
-          food('Chicken Adobo', 85, 'Chicken simmered in soy sauce, vinegar and garlic. Served with rice.', MEAL),
-          food('Pork Sinigang', 95, 'Sour tamarind soup with pork and vegetables. Served with rice.', MEAL),
-          food('Beef Kaldereta', 110, 'Beef stewed in tomato sauce with potatoes and peppers. Served with rice.', MEAL),
-          food('Pork Menudo', 90, 'Pork stewed in tomato sauce with potatoes and carrots. Served with rice.', MEAL)
+        { name: 'Karne at Manok', items: [
+          food('Chicken Adobo', 85, 'Chicken simmered in soy sauce, vinegar and garlic. Served with rice.', meal([X.rice, X.egg, X.atchara])),
+          food('Bistek Tagalog', 110, 'Beef slices braised in soy sauce and calamansi with onion rings. Served with rice.', meal([X.rice, ch('onion', 'Extra onion rings', 10)])),
+          food('Giniling na Baboy', 80, 'Ground pork sautéed with tomato, potatoes and carrots. Served with rice.', meal([X.rice, X.egg])),
+          food('Dinuguan', 85, 'Pork stewed in a savory sauce of pork blood, vinegar and chili. Served with rice.', meal([X.rice, X.puto]))
         ] },
         { name: 'Gulay at Isda', items: [
-          food('Pinakbet', 70, 'Mixed vegetables sautéed with shrimp paste. Served with rice.', MEAL),
-          food('Ginataang Sitaw at Kalabasa', 70, 'String beans and squash in coconut milk. Served with rice.', MEAL),
-          food('Daing na Bangus', 90, 'Marinated milkfish, fried crisp. Served with rice.', MEAL),
-          food('Tortang Talong', 65, 'Grilled eggplant omelette. Served with rice.', MEAL)
+          food('Pinakbet', 70, 'Squash, string beans, eggplant and okra simmered with pork and shrimp paste. Served with rice.', meal([X.rice, X.bagoong])),
+          food('Ginisang Munggo', 65, 'Mung bean stew sautéed with garlic, tomato and malunggay. Served with rice.', meal([X.rice, X.chicharon])),
+          food('Daing na Bangus', 90, 'Milkfish marinated in vinegar and garlic, fried crisp. Served with rice.', meal([X.rice, X.atchara], dip(VINEGAR, TOYO))),
+          food('Tortang Talong', 65, 'Grilled eggplant dipped in egg and pan-fried. Served with rice.', meal([X.rice], dip(KETCHUP, VINEGAR)))
         ] },
-        { name: 'Kanin at Extra', items: [
+        { name: 'Kanin at Dagdag', items: [
           food('Plain Rice', 15, 'One cup of steamed rice.'),
           food('Garlic Rice', 25, 'One cup of rice fried with toasted garlic.'),
           food('Fried Egg', 15, 'One egg, fried to order.'),
-          food('Atchara', 15, 'Pickled green papaya.')
+          food('Atchara', 10, 'Pickled green papaya.')
         ] }
       ]
     },
     {
-      id: 2, code: 'UA', name: 'Uling at Apoy', cat: 'Grilled', icon: ic.flame, prep: '10–15',
-      desc: 'Ihaw, inasal and silog favorites',
+      id: 2, code: 'TM', name: 'Timplado', cat: 'Grilled and Silog', tags: ['Meals', 'Grilled'], prep: '10–15',
+      desc: 'Silog plates and charcoal-grilled favorites',
       cats: [
-        { name: 'Inasal at Ihaw', items: [
-          food('Chicken Inasal (Paa)', 99, 'Calamansi-marinated chicken leg grilled over charcoal. Served with rice.', MEAL),
-          food('Chicken Inasal (Pecho)', 109, 'Calamansi-marinated chicken breast grilled over charcoal. Served with rice.', MEAL),
-          food('Inihaw na Liempo', 105, 'Grilled pork belly with soy-calamansi dip. Served with rice.', MEAL),
-          food('Inihaw na Bangus', 125, 'Grilled milkfish stuffed with tomato and onion. Served with rice.', MEAL)
-        ] },
         { name: 'Silog', items: [
-          food('Tapsilog', 95, 'Beef tapa, garlic rice and egg.', SILOG),
-          food('Tosilog', 85, 'Sweet pork tocino, garlic rice and egg.', SILOG),
-          food('Longsilog', 80, 'Longganisa, garlic rice and egg.', SILOG),
-          food('Bangsilog', 90, 'Fried boneless bangus, garlic rice and egg.', SILOG)
+          food('Tapsilog', 95, 'Marinated beef tapa, garlic rice and egg.', silog(dip(VINEGAR, KETCHUP))),
+          food('Tosilog', 85, 'Sweet-cured pork tocino, garlic rice and egg.', silog()),
+          food('Longsilog', 80, 'Garlicky pork longganisa, garlic rice and egg.', silog(dip(VINEGAR, KETCHUP))),
+          food('Bangsilog', 90, 'Fried boneless bangus, garlic rice and egg.', silog(dip(VINEGAR, TOYO)))
         ] },
-        { name: 'Barbecue', items: [
-          food('Pork BBQ Stick', 30, 'Marinated pork skewer with a sweet-savory glaze.'),
-          food('Isaw', 20, 'Grilled chicken intestine skewer.'),
-          food('Inihaw na Hotdog', 25, 'Hotdog on a stick, grilled over charcoal.')
+        { name: 'Inasal at Ihaw', items: [
+          food('Chicken Inasal', 99, 'Bacolod-style chicken marinated in lemongrass, calamansi and annatto, grilled over charcoal. Served with rice.',
+            [one('cut', 'Cut', [ch('paa', 'Paa (leg)'), ch('pecho', 'Pecho (breast)', 10)]), ...meal([X.rice, X.atchara], dip(ch('sinamak', 'Sinamak (spiced vinegar)'), TOYO))]),
+          food('Inihaw na Liempo', 105, 'Pork belly marinated in soy sauce, calamansi and garlic, grilled over charcoal. Served with rice.', meal([X.rice, X.atchara], dip(TOYO, VINEGAR))),
+          food('Pork Sisig', 105, 'Chopped grilled pork with onion, chili and calamansi, served sizzling. Served with rice.', meal([ch('eggtop', 'Egg on top', 15), X.rice])),
+          food('Inihaw na Bangus', 125, 'Milkfish stuffed with tomato and onion, grilled over charcoal. Served with rice.', meal([X.rice, X.atchara], dip(VINEGAR, TOYO)))
+        ] },
+        { name: 'Barbecue at Isaw', items: [
+          food('Pork BBQ Stick', 30, 'Marinated pork skewer with a sweet-savory glaze, grilled over charcoal.', STICK),
+          food('Chicken Isaw', 20, 'Chicken intestine skewer, boiled then grilled.', STICK),
+          food('Adidas', 25, 'Grilled chicken feet on a stick, known on the street as adidas.', STICK)
         ] }
       ]
     },
     {
-      id: 3, code: 'SP', name: 'Sabaw at Pancit', cat: 'Meals', icon: ic.bowl, prep: '8–12',
-      desc: 'Lugaw, pancit and warm noodle soups',
+      id: 3, code: 'PG', name: 'Piging', cat: 'Fiesta Meals', tags: ['Meals'], prep: '10–15',
+      desc: 'Fiesta classics, pancit and handaan favorites',
       cats: [
-        { name: 'Lugaw at Sabaw', items: [
-          food('Arroz Caldo', 60, 'Chicken rice porridge with ginger and toasted garlic.', SOUP),
-          food('Goto', 70, 'Rice porridge with beef tripe and ginger.', SOUP),
-          food("Lugaw at Tokwa't Baboy", 75, 'Plain rice porridge with fried tofu and pork.', SOUP),
-          food('Batchoy', 85, 'Noodle soup with pork, chicharon and egg.', SOUP)
+        { name: 'Handaan Specials', items: [
+          food('Kare-Kare', 135, 'Beef and vegetables in a thick peanut sauce, with shrimp paste on the side. Served with rice.', meal([X.rice, X.bagoong])),
+          food('Lechon Kawali', 115, 'Deep-fried crispy pork belly with liver sauce. Served with rice.', meal([X.rice, X.atchara], dip(ch('lechon', 'Lechon sauce'), VINEGAR))),
+          food('Beef Kaldereta', 120, 'Beef braised in tomato and liver sauce with potatoes, carrots and bell peppers. Served with rice.',
+            meal([X.rice], one('heat', 'Spice level', [ch('mild', 'Mild'), ch('hot', 'Spicy')]))),
+          food('Pork Menudo', 95, 'Diced pork and liver stewed in tomato sauce with potatoes, carrots and garbanzos. Served with rice.', meal([X.rice]))
         ] },
-        { name: 'Pancit', items: [
-          food('Pancit Canton', 70, 'Stir-fried egg noodles with vegetables and pork.', PANCIT),
-          food('Pancit Bihon', 65, 'Stir-fried rice noodles with vegetables and chicken.', PANCIT),
-          food('Pancit Palabok', 80, 'Rice noodles in shrimp sauce with egg and chicharon.', PANCIT),
-          food('Sotanghon Guisado', 70, 'Stir-fried glass noodles with chicken and vegetables.', PANCIT)
+        { name: 'Pancit at Lumpia', items: [
+          food('Pancit Palabok', 80, 'Rice noodles in a shrimp-annatto sauce, topped with egg, chicharon and spring onion.', pancit(X.chicharon, X.lumpia, X.pandesal)),
+          food('Pancit Bihon', 65, 'Stir-fried rice noodles with chicken, pork and vegetables.', pancit(X.boiled, X.lumpia, X.pandesal)),
+          food('Pancit Canton', 70, 'Stir-fried egg noodles with pork, shrimp and vegetables.', pancit(X.boiled, X.lumpia, X.pandesal)),
+          food('Lumpiang Shanghai (3 pcs)', 30, 'Crispy spring rolls filled with seasoned ground pork.', [dip(ch('sweetchili', 'Sweet chili sauce'), KETCHUP)])
         ] },
-        { name: 'Pandagdag', items: [
-          food('Pandesal (3 pcs)', 15, 'Soft, freshly baked bread rolls.'),
-          food('Lumpiang Shanghai (3 pcs)', 30, 'Crispy pork spring rolls.')
+        { name: 'Dagdag sa Handaan', items: [
+          food('Embutido (2 slices)', 45, 'Steamed pork loaf with carrots, raisins and egg.'),
+          food('Macaroni Salad', 40, 'Chilled macaroni with chicken, pineapple and cheese in a sweet creamy dressing.'),
+          food('Leche Flan', 45, 'Creamy caramel custard made with egg yolks and condensed milk.')
         ] }
       ]
     },
     {
-      id: 4, code: 'MM', name: 'Meryenda Mismo', cat: 'Snacks', icon: ic.skewer, prep: '5–8',
+      id: 4, code: 'HH', name: 'Hain at Hapag', cat: 'Soups and Noodles', tags: ['Meals', 'Soups'], prep: '8–12',
+      desc: 'Warm lugaw, soups and noodle bowls',
+      cats: [
+        { name: 'Lugaw at Goto', items: [
+          food('Arroz Caldo', 60, 'Chicken rice porridge with ginger, toasted garlic and spring onion.', bowl(X.boiled, X.chicharon)),
+          food('Goto', 70, 'Rice porridge with beef tripe and ginger, topped with toasted garlic.', bowl(X.boiled, X.tokwa)),
+          food("Lugaw with Tokwa't Baboy", 75, 'Plain rice porridge served with fried tofu and boiled pork in soy-vinegar sauce.', bowl(X.boiled, X.chicharon))
+        ] },
+        { name: 'Sabaw', items: [
+          food('Pork Sinigang', 95, 'Pork in a sour tamarind broth with kangkong, radish and string beans. Served with rice.', SABAW),
+          food('Chicken Tinola', 90, 'Chicken in a ginger broth with green papaya and chili leaves. Served with rice.', SABAW),
+          food('Beef Nilaga', 110, 'Beef boiled with potatoes, cabbage and corn in a clear broth. Served with rice.', SABAW)
+        ] },
+        { name: 'Mami at Lomi', items: [
+          food('Beef Mami', 75, 'Egg noodles in a savory beef broth with tender beef and spring onion.', bowl(X.boiled, X.pandesal)),
+          food('Pork Lomi', 80, 'Thick egg noodles in a rich, starchy broth with pork, liver, egg and vegetables.', bowl(X.boiled, X.pandesal)),
+          food('La Paz Batchoy', 85, 'Egg noodles in pork broth topped with pork, liver, chicharon and fried garlic.', bowl(X.chicharon, X.pandesal))
+        ] }
+      ]
+    },
+    {
+      id: 5, code: 'LA', name: 'Lasang Atin', cat: 'Merienda', tags: ['Snacks'], prep: '5–8',
       desc: 'Street-style merienda and kakanin',
       cats: [
         { name: 'Street Food', items: [
-          food('Fishball (10 pcs)', 20, 'Deep-fried fish balls on sticks.', BALL_SAUCE),
-          food('Kwek-Kwek (5 pcs)', 30, 'Battered and deep-fried quail eggs.', VINEGAR),
-          food('Kikiam (5 pcs)', 25, 'Fried fish-and-pork rolls.', BALL_SAUCE),
-          food('Banana Cue', 25, 'Saba bananas fried and glazed in caramelized brown sugar.')
+          food('Fishball (10 pcs)', 20, 'Deep-fried fish balls on sticks.', FISH_SAUCE),
+          food('Kikiam (5 pcs)', 25, 'Fried fish-and-pork rolls.', FISH_SAUCE),
+          food('Kwek-Kwek (5 pcs)', 30, 'Quail eggs coated in orange batter and deep-fried.', KWEK_SAUCE)
+        ] },
+        { name: 'Minatamis na Prito', items: [
+          food('Banana Cue', 25, 'Saba bananas deep-fried in caramelized brown sugar, served on a stick.'),
+          food('Camote Cue', 20, 'Sweet potato fried in caramelized brown sugar, served on a stick.'),
+          food('Turon', 25, 'Saba banana and langka rolled in a crisp wrapper and caramelized.'),
+          food('Maruya', 25, 'Banana fritters fried golden and dusted with sugar.')
         ] },
         { name: 'Kakanin', items: [
-          food('Puto (3 pcs)', 25, 'Soft steamed rice cakes.'),
+          food('Puto (3 pcs)', 25, 'Soft steamed rice cakes.', [one('variety', 'Variety', [ch('plain', 'Plain'), ch('cheese', 'With cheese', 10)])]),
           food('Kutsinta (3 pcs)', 25, 'Chewy brown rice cakes topped with grated coconut.'),
           food('Biko', 30, 'Sticky rice cake with a coconut caramel topping.'),
-          food('Suman', 30, 'Sticky rice cooked in coconut milk, wrapped in banana leaf.')
+          food('Sapin-Sapin', 35, 'Layered sticky rice cake made with coconut milk, topped with latik.')
         ] },
-        { name: 'Tinapay at Prito', items: [
-          food('Turon', 25, 'Banana and langka in a crisp wrapper, caramelized.'),
-          food('Camote Que', 20, 'Sweet potato fried with caramelized sugar.'),
-          food('Pandesal Sandwich', 35, 'Warm pandesal with your choice of filling.', [one('fill', 'Filling', [ch('egg', 'Scrambled egg'), ch('cheese', 'Cheese'), ch('tuna', 'Tuna', 10)])])
+        { name: 'Tinapay', items: [
+          food('Pandesal (3 pcs)', 15, 'Soft, freshly baked bread rolls.'),
+          food('Pandesal Sandwich', 35, 'Warm pandesal with your choice of filling.',
+            [one('fill', 'Filling', [ch('egg', 'Scrambled egg'), ch('cheese', 'Cheese'), ch('tuna', 'Tuna', 10), ch('corned', 'Corned beef', 15)])]),
+          food('Spanish Bread (2 pcs)', 25, 'Soft rolled bread with a buttery, sugary filling.'),
+          food('Ensaymada', 30, 'Soft buttered bread topped with sugar and grated cheese.')
         ] }
       ]
     },
     {
-      id: 5, code: 'PL', name: 'Pampalamig', cat: 'Drinks', icon: ic.cup, prep: '3–5',
-      desc: 'Cool drinks and Filipino refreshments',
-      cats: [
-        { name: 'Pampalamig', items: [
-          food("Sago't Gulaman", 30, 'Brown sugar syrup drink with sago pearls and gulaman jelly.', DRINK(10)),
-          food('Buko Juice', 40, 'Fresh coconut water with strips of young coconut.', [size(15)]),
-          food('Calamansi Juice', 35, 'Freshly squeezed calamansi, served cold.', DRINK(10)),
-          food('Melon Juice', 35, 'Sweet melon drink with shredded melon.', DRINK(10))
-        ] },
-        { name: 'Tsaa at Kape', items: [
-          food('Iced Tea', 30, 'Lemon iced tea.', DRINK(10)),
-          food('Kapeng Barako', 45, 'Strong brewed Batangas-style coffee.', [one('temp', 'Serving', [ch('hot', 'Hot'), ch('iced', 'Iced')]), size(10), SWEET]),
-          food('Tsokolate', 50, 'Hot chocolate made from tablea.', [SWEET]),
-          food('Salabat', 30, 'Hot ginger tea.', [SWEET])
-        ] },
-        { name: 'Bottled and Canned', items: [
-          food('Bottled Water', 20, '500 ml purified drinking water.'),
-          food('Canned Soda', 40, 'Cold canned soft drink.')
-        ] }
-      ]
-    },
-    {
-      id: 6, code: 'TP', name: 'Tamis Pinoy', cat: 'Desserts', icon: ic.sundae, prep: '4–7',
-      desc: 'Halo-halo, leche flan and sweet treats',
+      id: 6, code: 'SS', name: 'Salo-Salo', cat: 'Drinks and Desserts', tags: ['Drinks', 'Desserts'], prep: '4–7',
+      desc: 'Halo-halo, pampalamig and sweet treats',
       cats: [
         { name: 'Halo-Halo at Yelo', items: [
-          food('Halo-Halo Special', 80, 'Shaved ice with sweet beans, fruits, leche flan, ube and milk.', [size(25), any('top', 'Extra toppings', [ch('flan', 'Leche flan', 20), ch('ube', 'Ube halaya', 20), ch('ice', 'Ice cream', 25)])]),
-          food('Mais con Yelo', 50, 'Sweet corn, shaved ice and milk.', [size(20), any('top', 'Extra toppings', [ch('flan', 'Leche flan', 20), ch('ice', 'Ice cream', 25)])]),
-          food('Buko Pandan', 55, 'Young coconut and pandan jelly in sweet cream.', [size(20)]),
+          food('Halo-Halo Special', 85, 'Shaved ice with sweet beans, nata, kaong, macapuno, ube halaya, leche flan and milk.',
+            [size(25), any('top', 'Extra toppings', [X.flan, X.ube, X.scoop])]),
+          food('Mais con Yelo', 50, 'Sweet corn, shaved ice and milk.', [size(20), any('top', 'Extra toppings', [X.flan, X.scoop])]),
           food('Saging con Yelo', 50, 'Sweet saba banana, shaved ice and milk.', [size(20)])
         ] },
-        { name: 'Matamis', items: [
-          food('Leche Flan', 45, 'Creamy caramel custard.'),
-          food('Ube Halaya', 40, 'Sweet purple yam spread, served in a cup.'),
-          food('Maja Blanca', 35, 'Coconut milk pudding with sweet corn.'),
-          food('Cassava Cake', 40, 'Baked grated cassava with a creamy custard top.')
+        { name: 'Panghimagas', items: [
+          food('Buko Pandan', 55, 'Young coconut strips and pandan jelly in sweet cream.', [size(20)]),
+          food('Maja Blanca', 35, 'Coconut milk pudding with sweet corn and latik.'),
+          food('Cassava Cake', 40, 'Baked grated cassava with a creamy custard top.'),
+          food('Ube Halaya', 40, 'Sweet purple yam spread, served in a cup.')
+        ] },
+        { name: 'Pampalamig', items: [
+          food("Sago't Gulaman", 30, 'Brown sugar syrup drink with sago pearls and gulaman jelly.',
+            [size(10), any('add', 'Add-ons', [ch('sago', 'Extra sago', 10), ch('gulaman', 'Extra gulaman', 10)])]),
+          food('Buko Juice', 40, 'Fresh coconut water with strips of young coconut.', [size(15)]),
+          food('Calamansi Juice', 35, 'Freshly squeezed calamansi, served cold.', [size(10), SWEET]),
+          food('Melon Juice', 35, 'Sweet melon drink with shredded melon.', [size(10), SWEET]),
+          food('Bottled Water', 20, '500 ml purified drinking water.')
+        ] },
+        { name: 'Kape at Tsaa', items: [
+          food('Kapeng Barako', 45, 'Strong brewed Batangas-style coffee.',
+            [one('temp', 'Serving', [ch('hot', 'Hot'), ch('iced', 'Iced')]), size(10), SWEET, any('add', 'Add-ons', [ch('milk', 'Add milk', 10)])]),
+          food('Tsokolate', 50, 'Hot chocolate made from tablea.', [size(10), SWEET]),
+          food('Salabat', 30, 'Hot ginger tea.', [SWEET]),
+          food('Iced Tea', 30, 'Lemon iced tea.', [size(10), SWEET])
         ] }
       ]
     }
@@ -214,7 +247,7 @@ const HERO_ART = `<svg class="hero-art" viewBox="0 0 1080 1084" preserveAspectRa
 
 const fresh = () => ({
   screen: 'home', stall: null, cat: null, q: '', chip: 'All', cart: [],
-  modal: null, order: null, printStatus: null, refocusPrint: false, undo: null,
+  modal: null, order: null, printStatus: null, undo: null,
   pending: null, focusItem: null,
   lastFocus: null, prevModal: '', prevKind: '', idleFrom: null, confirmFrom: null
 });
@@ -224,6 +257,7 @@ let timers = {};
 let uid = 0;
 let orderSeq = 125;
 let lastSwap = 0;
+let printJob = 0;
 const views = {};
 const hooks = {};
 
@@ -244,7 +278,6 @@ const markSwap = () => { lastSwap = performance.now(); };
 const resetScroll = el => el.scrollTo({ top: 0, behavior: 'instant' });
 const setPressed = (selector, value) =>
   document.querySelectorAll(selector).forEach(el => el.setAttribute('aria-pressed', el.dataset.v === value));
-const tile = (stall, extra = '') => `<div class="ph${extra ? ` ${extra}` : ''}" aria-hidden="true">${stall.icon}</div>`;
 
 function calculateTotals() {
   return {
@@ -346,23 +379,22 @@ function renderStepper() {
   });
 }
 
-function screenHead({ title, lede, back, center, ledeId, icon }) {
+function screenHead({ title, lede, back, center, ledeId }) {
   return `<header class="screen-head${center ? ' is-center' : ''}">
-    <div class="head-nav">${back ? `<button class="btn-quiet" data-action="${back}">${ic.back} Back</button>` : ''}</div>
-    ${icon ? `<div class="head-icon" aria-hidden="true">${icon}</div>` : ''}
+    <div class="head-nav">${back ? `<button class="btn-quiet" data-action="${back}">Back</button>` : ''}</div>
     <h1>${title}</h1>
     <p class="lede"${ledeId ? ` id="${ledeId}"` : ''}>${lede}</p>
   </header>`;
 }
 
-const emptyState = (icon, title, text) =>
-  `<div class="empty"><div class="em">${icon}</div><h3>${title}</h3><p>${text}</p></div>`;
+const emptyState = (title, text) =>
+  `<div class="empty"><h3>${title}</h3><p>${text}</p></div>`;
 
 function renderScreen() {
   const fab = $('fab');
   const { count, total } = calculateTotals();
   fab.hidden = S.screen !== 'menu';
-  fab.innerHTML = `<span class="fab-l">${ic.cart} Review Order <b id="cc">${count}</b></span><span class="fab-sum" id="cs">${peso(total)}</span>`;
+  fab.innerHTML = `<span class="fab-l">Review Order <b id="cc">${count}</b></span><span class="fab-sum" id="cs">${peso(total)}</span>`;
   fab.setAttribute('aria-label', cartLabel(count));
   syncFabSafeArea();
 
@@ -381,21 +413,53 @@ function go(screen) {
 }
 
 /* ---------- Modals and dialogs ---------- */
-const isModalOpen = () => !$('overlay').hidden && !$('overlay').classList.contains('is-closing');
+// The overlay is open while it carries .is-open. The scrim, the blur and the modal are all driven by
+// that one class, so they enter and leave as a single coordinated transition (see styles.css).
+const isModalOpen = () => $('overlay').classList.contains('is-open');
 
 const setBackgroundInert = on => ['screen', 'stepper', 'fab'].forEach(id => { $(id).inert = on; });
 
-// Every content modal has exactly one close control: the round button in its header.
+// Every content modal has exactly one close control: the Close button in its header.
 const modalHead = (title, action = 'close') =>
-  `<div class="mhead"><h2>${title}</h2><button class="btn-round" data-action="${action}" aria-label="Close">${ic.close}</button></div>`;
+  `<div class="mhead"><h2>${title}</h2><button class="btn-quiet" data-action="${action}">Close</button></div>`;
+
+function hideOverlay() {
+  const overlay = $('overlay');
+  overlay.hidden = true;
+  overlay.classList.remove('is-open');
+  overlay.querySelectorAll('.modal-ghost').forEach(g => g.remove());
+  $('modal').innerHTML = '';
+}
+
+// When one modal replaces another, the old one is left behind as a frozen copy that dissolves away on
+// top of the new one. The backdrop never moves, and nothing flashes in between.
+function ghostOf(modal) {
+  if (!modal.firstElementChild) return null;
+  const ghost = modal.cloneNode(true);
+  ['id', 'role', 'aria-modal', 'aria-labelledby', 'aria-describedby'].forEach(a => ghost.removeAttribute(a));
+  ghost.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+  ghost.querySelectorAll('[name]').forEach(el => el.removeAttribute('name'));
+  ghost.classList.add('modal-ghost');
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.inert = true;
+  Object.assign(ghost.style, {
+    left: `${modal.offsetLeft}px`, top: `${modal.offsetTop}px`,
+    width: `${modal.offsetWidth}px`, height: `${modal.offsetHeight}px`
+  });
+  ghost.scrolls = [...modal.querySelectorAll('.scroll')].map(el => el.scrollTop);
+  return ghost;
+}
 
 function showModal(html, kind = 'content') {
   markSwap();
   const overlay = $('overlay');
   const modal = $('modal');
+  const wasOpen = isModalOpen();
   clearTimeout(timers.modalHide);
-  if (!isModalOpen()) S.lastFocus = document.activeElement;
-  overlay.classList.remove('is-closing');
+  if (!wasOpen) S.lastFocus = document.activeElement;
+  overlay.querySelectorAll('.modal-ghost').forEach(g => g.remove());
+  const ghost = wasOpen ? ghostOf(modal) : null;
+
   modal.dataset.kind = kind;
   modal.innerHTML = html;
 
@@ -412,9 +476,19 @@ function showModal(html, kind = 'content') {
     modal.removeAttribute('aria-describedby');
   }
 
-  overlay.hidden = false;
+  if (ghost) {
+    overlay.append(ghost);
+    [...ghost.querySelectorAll('.scroll')].forEach((el, i) => { el.scrollTop = ghost.scrolls[i] || 0; });
+    ghost.addEventListener('animationend', () => ghost.remove(), { once: true });
+  } else {
+    // Show the overlay in its closed state first, then open it on the next frame so every part
+    // transitions from the same starting point. If it was still closing, the motion simply reverses.
+    overlay.hidden = false;
+    void overlay.offsetWidth;
+    overlay.classList.add('is-open');
+  }
   setBackgroundInert(true);
-  modal.querySelector('button,input')?.focus();
+  modal.querySelector('button,input')?.focus({ preventScroll: true });
 }
 
 function closeModal() {
@@ -424,20 +498,15 @@ function closeModal() {
   setBackgroundInert(false);
   const overlay = $('overlay');
   if (!overlay.hidden) {
-    overlay.classList.add('is-closing');
+    overlay.classList.remove('is-open');
     clearTimeout(timers.modalHide);
-    timers.modalHide = setTimeout(() => {
-      overlay.hidden = true;
-      overlay.classList.remove('is-closing');
-      $('modal').innerHTML = '';
-    }, MODAL_FADE_MS);
+    timers.modalHide = setTimeout(hideOverlay, MODAL_OUT_MS);
   }
-  S.lastFocus?.focus?.();
+  S.lastFocus?.focus?.({ preventScroll: true });
 }
 
-function showDialog({ icon, tone = 'gold', title, message, extra = '', actions }) {
+function showDialog({ title, message, extra = '', actions }) {
   showModal(`<div class="dialog">
-    <div class="dialog-icon is-${tone}" aria-hidden="true">${icon}</div>
     <h2 class="dialog-title">${title}</h2>
     <p class="dialog-msg">${message}</p>
     ${extra}
@@ -451,8 +520,6 @@ function confirmDialog(title, message, yes, yesAction, no = 'Keep Editing') {
   S.prevKind = open ? $('modal').dataset.kind : '';
   S.confirmFrom = S.modal;
   showDialog({
-    icon: ic.warn,
-    tone: 'danger',
     title,
     message,
     actions: `<button class="btn-secondary btn-lg" data-action="confirm-no">${no}</button>
@@ -478,7 +545,6 @@ function showIdleWarning() {
   S.idleFrom = isModalOpen() ? { html: modal.innerHTML, kind: modal.dataset.kind, modal: S.modal } : null;
 
   showDialog({
-    icon: ic.clock,
     title: 'Still Ordering?',
     message: `Your order will be cleared in <b class="dialog-count"><span id="wc">${n}</span> <span id="wu">seconds</span></b> due to inactivity.`,
     extra: '<div class="dialog-timer" aria-hidden="true"><i id="wbar"></i></div>',
@@ -558,7 +624,7 @@ views.home = () => `<section class="screen welcome">
     <div class="welcome-actions">
       <button class="btn-primary btn-lg" data-action="start">Start Ordering</button>
       <div class="row">
-        <button class="btn-ghost" data-action="help">How to Pick It Up</button>
+        <button class="btn-ghost" data-action="help">How It Works</button>
       </div>
     </div>
   </section>`;
@@ -580,7 +646,7 @@ function startHeroMessage() {
 hooks.home = startHeroMessage;
 
 function openHelp() {
-  showModal(`${modalHead('How to Pick It Up')}
+  showModal(`${modalHead('How It Works')}
     <div class="modal-body scroll">
       <ol class="modal-list"><li><b>Pick a stall.</b> Tap Start Ordering, then choose a stall or search for a dish.</li><li><b>Pick a meal.</b> Add items, customize them, then review your order.</li><li><b>Pick it up.</b> Show your order summary to the staff, pay at the stall, and they will prepare your food.</li></ol>
       <p class="muted">Need help? Ask a staff member nearby.</p>
@@ -598,7 +664,7 @@ const hasFilters = () => !!S.q || S.chip !== 'All';
 views.stalls = () => `<section class="screen">
   ${screenHead({ title: 'Choose a Stall', lede: 'Search for a dish or choose a stall to see its menu.', back: 'to-home' })}
   <div class="toolbar">
-    <label class="search">${ic.search}<input id="q" type="search" value="${esc(S.q)}" placeholder="Search stalls or dishes…" aria-label="Search stalls or dishes" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" inputmode="search"></label>
+    <label class="search"><input id="q" type="search" value="${esc(S.q)}" placeholder="Search stalls or dishes…" aria-label="Search stalls or dishes" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" inputmode="search"></label>
     <button class="btn-quiet" id="clearBtn" data-action="clear-filters"${hasFilters() ? '' : ' disabled'}>Clear Filters</button>
   </div>
   <div class="chips" role="group" aria-label="Filter stalls by category">${DATA.chips.map(c =>
@@ -611,7 +677,6 @@ function stallCard(s) {
   const n = S.stall === s.id ? calculateTotals().count : 0;
   const label = `${n ? 'Continue order at' : 'View menu for'} ${esc(s.name)}`;
   return `<article class="stall">
-    ${tile(s)}
     <div class="stall-info">
       <h3>${esc(s.name)}</h3>
       <p class="muted">${esc(s.desc)}</p>
@@ -624,7 +689,6 @@ function stallCard(s) {
 function dishCard(i) {
   const s = stallById(i.stallId);
   return `<article class="stall is-dish">
-    ${tile(s)}
     <div class="stall-info">
       <h3>${esc(i.name)}</h3>
       <p class="muted">at <b>${esc(s.name)}</b> · ${esc(i.cat)}</p>
@@ -637,7 +701,7 @@ function dishCard(i) {
 function renderStalls() {
   const raw = S.q.trim();
   const q = norm(raw);
-  const stalls = DATA.stalls.filter(s => S.chip === 'All' || s.cat === S.chip);
+  const stalls = DATA.stalls.filter(s => S.chip === 'All' || s.tags.includes(S.chip));
   const grid = $('stallGrid');
   let html;
   let msg;
@@ -654,7 +718,7 @@ function renderStalls() {
       .sort((a, b) => rank(a) - rank(b));
     html = (stallHits.length ? `<h2 class="list-head">Stalls</h2><div class="stall-list">${stallHits.map(stallCard).join('')}</div>` : '')
       + (dishHits.length ? `<h2 class="list-head">Dishes</h2><div class="stall-list">${dishHits.map(dishCard).join('')}</div>` : '');
-    if (!html) html = emptyState(ic.search, 'Nothing found', `No stalls or dishes match “${esc(raw)}”. Try another word or clear the filters.`);
+    if (!html) html = emptyState('Nothing found', `No stalls or dishes match “${esc(raw)}”. Try another word or clear the filters.`);
     msg = `${stallHits.length} ${plural(stallHits.length, 'stall')} and ${dishHits.length} ${plural(dishHits.length, 'dish')} found`;
   }
 
@@ -736,12 +800,11 @@ function renderMenu() {
   const cat = s.cats.find(c => c.name === S.cat) || s.cats[0];
   const grid = $('menuGrid');
   grid.innerHTML = cat.items.map(i => `<article class="item" data-item="${i.id}">
-      ${tile(s)}
       <div class="body">
         <h3>${esc(i.name)}</h3>
         <p class="muted">${esc(i.desc)}</p>
         <span class="price">${peso(i.price)}</span>
-        <button class="btn-tonal btn-block" data-action="item" data-v="${i.id}" aria-label="${i.opts.length ? 'Customize' : 'Add'} ${esc(i.name)}">${i.opts.length ? 'Customize' : `${ic.plus} Add`}</button>
+        <button class="btn-tonal btn-block" data-action="item" data-v="${i.id}" aria-label="${i.opts.length ? 'Customize' : 'Add'} ${esc(i.name)}">${i.opts.length ? 'Customize' : 'Add'}</button>
       </div>
     </article>`).join('');
   resetScroll(grid);
@@ -780,7 +843,6 @@ function openItemModal(item, line = null) {
   S.modal = m;
   showModal(`${modalHead(esc(item.name), 'modal-close')}
     <div class="modal-body scroll">
-      ${tile(stallById(item.stallId), 'modal-ph')}
       <div class="modal-section item-info"><p class="muted">${esc(item.desc)}</p><p class="price">${peso(item.price)}</p></div>
       <div class="modal-section qty-row">
         <h3 id="qtyLabel">Quantity</h3>
@@ -896,14 +958,13 @@ function renderCart(focusSel) {
     const name = esc(l.name);
     const opts = optionText(l);
     return `<div class="line">
-      ${tile(s)}
       <div class="line-info">
         <b>${name}</b>
         ${opts ? `<div class="muted">${esc(opts)}</div>` : ''}
         ${l.note ? `<div class="muted">Note: “${esc(l.note)}”</div>` : ''}
         <div class="muted">${peso(unitPrice(l))} each</div>
       </div>
-      <button class="btn-round" data-action="remove" data-v="${l.uid}" aria-label="Remove ${name} from your order">${ic.close}</button>
+      <button class="btn-quiet" data-action="remove" data-v="${l.uid}" aria-label="Remove ${name} from your order">Remove</button>
       <div class="line-ctl">
         <div class="step">
           <button data-action="dec" data-v="${l.uid}" aria-label="Decrease quantity of ${name}"${l.qty <= 1 ? ' disabled' : ''}>−</button>
@@ -922,7 +983,7 @@ function renderCart(focusSel) {
 
   view.innerHTML = `<div class="card cart-items">
       <h2>Your Items</h2>
-      <div class="cart-lines scroll">${lines || emptyState(ic.cart, 'Your order is empty', 'Add an item from the menu to get started.')}</div>
+      <div class="cart-lines scroll">${lines || emptyState('Your order is empty', 'Add an item from the menu to get started.')}</div>
     </div>
     <aside class="card cart-summary">
       <dl><div class="sum"><dt>Estimated Preparation<small>Starts after you pay at the stall</small></dt><dd>${esc(s.prep)} min</dd></div></dl>
@@ -1030,7 +1091,7 @@ views.summary = () => {
   }).join('');
 
   return `<section class="screen is-centered">
-    ${screenHead({ title: 'Your Order Summary', lede: `Show this to the staff at ${esc(o.stall)} to pay and place your order.`, center: true, icon: `<div class="tick">${ic.check}</div>` })}
+    ${screenHead({ title: 'Your Order Summary', lede: `Show this to the staff at ${esc(o.stall)} to pay and place your order.`, center: true })}
     <div class="confirm stage">
       <div class="card order-card">
         <span class="fact-label">Order Reference</span>
@@ -1050,30 +1111,29 @@ views.summary = () => {
   </section>`;
 };
 
+const PRINT_LABELS = { printing: 'Printing…', error: 'Retry Printing', done: 'Print Again' };
+
+// The print button is rendered once and updated in place. Printing changes its label and pressed
+// state only, so nothing around it is inserted, resized or moved.
 function renderSummary() {
   const box = $('sumActions');
   if (!box) return;
-  const st = S.printStatus;
-  const status = st === 'printing'
-    ? '<div class="status s-ver" role="status"><span class="spin"></span>Printing your slip…</div>'
-    : st === 'error'
-      ? '<div class="status s-bad" role="alert">We couldn\'t print your slip. Try again, or continue — your reference is shown above.</div>'
-      : st === 'done'
-        ? `<div class="status s-ok" role="status">${ic.check}<span>Slip printed. Please take it with you.</span></div>`
-        : '';
-  const printLabel = st === 'printing' ? 'Printing…' : st === 'error' ? 'Retry Printing' : st === 'done' ? 'Print Again' : 'Print Slip';
-
-  box.innerHTML = `<div class="kiosk-only">${status}</div>
-    <div class="done-actions">
-      <button class="btn-secondary btn-lg kiosk-only" id="printBtn" data-action="print"${st === 'printing' ? ' disabled aria-busy="true"' : ''}>${printLabel}</button>
+  box.innerHTML = `<div class="done-actions">
+      <button class="btn-secondary btn-lg kiosk-only" id="printBtn" data-action="print">Print Slip</button>
       <button class="btn-primary btn-lg" data-action="new-order">Start New Order</button>
     </div>
     <p class="muted kiosk-only">This screen clears itself after a minute of inactivity.</p>`;
+  syncPrintButton();
+}
 
-  if (S.refocusPrint && st !== 'printing') {
-    S.refocusPrint = false;
-    $('printBtn')?.focus({ preventScroll: true });
-  }
+function syncPrintButton() {
+  const btn = $('printBtn');
+  if (!btn) return;
+  const printing = S.printStatus === 'printing';
+  btn.textContent = PRINT_LABELS[S.printStatus] || 'Print Slip';
+  ['aria-busy', 'aria-disabled'].forEach(attr => {
+    if (printing) btn.setAttribute(attr, 'true'); else btn.removeAttribute(attr);
+  });
 }
 
 hooks.summary = renderSummary;
@@ -1083,17 +1143,43 @@ hooks.summary = renderSummary;
 function simulatePrinting() {
   if (S.screen !== 'summary' || S.printStatus === 'printing') return;
   S.printStatus = 'printing';
-  S.refocusPrint = true;
-  renderSummary();
+  syncPrintButton();
+  const job = ++printJob;
   clearTimeout(timers.print);
-  timers.print = setTimeout(() => {
-    if (S.screen !== 'summary') return;
-    S.printStatus = Math.random() < PRINT_FAIL_RATE ? 'error' : 'done';
-    renderSummary();
-  }, PRINT_MS);
+  timers.print = setTimeout(() => finishPrinting(job), PRINT_MS);
 }
 
-ACTIONS.print = simulatePrinting;
+// The result is announced once per print job, and only after the printer has finished.
+function finishPrinting(job) {
+  if (job !== printJob || S.screen !== 'summary' || S.printStatus !== 'printing') return;
+  const ok = Math.random() >= PRINT_FAIL_RATE;
+  S.printStatus = ok ? 'done' : 'error';
+  syncPrintButton();
+  // Keep keyboard focus on the print button so it is restored there when the modal closes.
+  $('printBtn')?.focus({ preventScroll: true });
+  if (ok) {
+    showDialog({
+      title: 'Slip Printed',
+      message: 'Your order slip is ready. Please take it with you.',
+      actions: '<button class="btn-primary btn-lg" data-action="close">Done</button>'
+    });
+  } else {
+    showDialog({
+      title: 'Couldn\'t Print Your Slip',
+      message: 'Please try again. Your order reference is still shown on this screen.',
+      actions: `<button class="btn-secondary btn-lg" data-action="close">Close</button>
+        <button class="btn-primary btn-lg" data-action="print-retry">Try Again</button>`
+    });
+  }
+}
+
+Object.assign(ACTIONS, {
+  print: simulatePrinting,
+  'print-retry': () => {
+    closeModal();
+    simulatePrinting();
+  }
+});
 
 /* ---------- Events ---------- */
 document.addEventListener('click', e => {
