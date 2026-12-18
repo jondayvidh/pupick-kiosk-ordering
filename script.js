@@ -25,6 +25,257 @@ const STEP_NAMES = ['Stall', 'Menu', 'Review', 'Summary'];
 const STEP_OF = { stalls: 1, menu: 2, cart: 3, summary: 4 };
 const HERO_PHRASES = ['Pick a stall.', 'Pick a meal.', 'Pick it up.'];
 
+/* ---------- Illustrated icons ----------
+   Icons are drawn the way the landing illustration is: on a pixel grid, in stepped silhouettes and in the
+   same maroon, cream and gold palette. Each map below is one icon (. = empty). Stall icons are 16 x 16
+   sprites with a dark outline so they read on both the maroon and the cream tiles. Interface icons are
+   12 x 12 glyphs that take the colour of the text around them (#), plus one gold accent (a). */
+function pixelSvg(rows, pal) {
+  const w = rows[0].length, h = rows.length, runs = {};
+  rows.forEach((row, y) => {
+    for (let x = 0; x < w;) {
+      const k = row[x];
+      if (k === '.') { x++; continue; }
+      let n = 1;
+      while (row[x + n] === k) n++;
+      (runs[k] = runs[k] || []).push(`M${x} ${y}h${n}v1h-${n}z`);
+      x += n;
+    }
+  });
+  const paths = Object.keys(runs).map(k =>
+    `<path ${pal ? `fill="${pal[k]}"` : `class="${k === 'a' ? 'a' : 'c'}"`} d="${runs[k].join('')}"/>`).join('');
+  return `<svg class="px" viewBox="0 0 ${w} ${h}" aria-hidden="true" focusable="false">${paths}</svg>`;
+}
+
+const STALL_PAL = { k: '#4a0b12', m: '#86111a', t: '#8c1015', r: '#b93f1b', e: '#cc651f', o: '#de8a27', g: '#e8b53e', y: '#ffe08a', d: '#c98f2a', c: '#f4e7c4', w: '#fff6dc', s: '#dcc48f' };
+const STALL_ART = {
+  hapag: [
+    '....d....d......',
+    '.....d....d.....',
+    '....d....d......',
+    '......kkkk......',
+    '.....kyggdk.....',
+    '..kkkkkkkkkkkk..',
+    '.kgwggggggggdgk.',
+    '.kkkkkkkkkkkkkk.',
+    '..koyeeeeeertk..',
+    'kdkoyeeeeeertkdk',
+    'kkkoyeeeeeertkkk',
+    '..koyeeeeeertk..',
+    '...koeeeeeertk..',
+    '....krrrrrrk....',
+    'gggggggggggggggg',
+    'kkkkkkkkkkkkkkkk'
+  ],
+  timplado: [
+    '................',
+    '.kkkk.kkkk.kkkk.',
+    '.kyok.kyok.kyok.',
+    'dkeekdkeekdkeekd',
+    '.krrk.krrk.krrk.',
+    '.kkkk.kkkk.kkkk.',
+    '..y....y....y...',
+    '.yoy..yoy..yoy..',
+    'yoeoyyoeoyyoeoy.',
+    'kkkkkkkkkkkkkkkk',
+    'kmoommoommoommmk',
+    'kmmmgmmmmgmmmmmk',
+    '.kmmmmmmmmmmmmk.',
+    '.kk..........kk.',
+    '.kk..........kk.',
+    '................'
+  ],
+  piging: [
+    'kkkkkkkkkkkkkkkk',
+    '.ggg.ccc.ooo.ddd',
+    '..gkk.c...okk.d.',
+    '..keekkkkkkeek..',
+    '.keeeeooooeeeek.',
+    '..kkooyyoyookk..',
+    '..kooyooooyook..',
+    '.kookooooookook.',
+    '.korooyyyyoorok.',
+    '..koeyyyyyyeok..',
+    '..kooykyykyook..',
+    '...kkoyyyyokk...',
+    '.....kkkkkk.....',
+    'kwwwwwwwwwwwwwwk',
+    'kcccccccccccccck',
+    'kkkkkkkkkkkkkkkk'
+  ],
+  hain: [
+    '....d...d.......',
+    '.....d...d....kk',
+    '....d...d....kgk',
+    '.........kk.kgk.',
+    '..kkgggggggkgk..',
+    '.kggwggygggkk...',
+    '.kcccccccccck...',
+    '.kcwccccccccsk..',
+    '.kdmdmdmdmdmsk..',
+    '.kcccccccccssk..',
+    '..kccccccccsk...',
+    '...kssssssdk....',
+    '....kddddddk....',
+    '...kkkkkkkkkk...',
+    '................',
+    '................'
+  ],
+  lasang: [
+    '................',
+    '................',
+    '......kkkk......',
+    '.....kccwck.....',
+    '....kcwwccck....',
+    '..kkkcccccckkk..',
+    '.kcccccsssrrrrk.',
+    'kccwwwccrroyorrk',
+    'kcccccckrrrrrrrk',
+    '.kcscsskkrrtttk.',
+    'kkkkkkkkkkkkkkkk',
+    'kyyyyyyyyyyyyyyk',
+    'kgdgdgdgdgdgdgdk',
+    '.kgdgdgdgdgdgdk.',
+    '..kkkkkkkkkkkk..',
+    '................'
+  ],
+  salo: [
+    '......gd.rt.....',
+    '......gd.rt.....',
+    '.....kgdkrt.....',
+    '....kmgdmrtkk...',
+    '...kmmrrmmyyyk..',
+    '...kmtmmtmyoyyk.',
+    '...kkmmmmmyyeek.',
+    '..kwwwwwwwwwwk..',
+    '..kcccccccccck..',
+    '...koyooyoyok...',
+    '...kcccccccck...',
+    '...kttmttmttk...',
+    '....kcccccck....',
+    '....kssssssk....',
+    '....kkkkkkkk....',
+    '................'
+  ]
+};
+const UI_ART = {
+  back: [
+    '............',
+    '............',
+    '......##....',
+    '.....##.....',
+    '....##......',
+    '...##.......',
+    '...##.......',
+    '....##......',
+    '.....##.....',
+    '......##....',
+    '............',
+    '............'
+  ],
+  search: [
+    '............',
+    '..######....',
+    '.##....##...',
+    '.#.aa...#...',
+    '.#.a....#...',
+    '.#......#...',
+    '.#......#...',
+    '.##....##...',
+    '..######....',
+    '........##..',
+    '.........##.',
+    '..........##'
+  ],
+  close: [
+    '............',
+    '............',
+    '..##....##..',
+    '...##..##...',
+    '....####....',
+    '.....##.....',
+    '.....##.....',
+    '....####....',
+    '...##..##...',
+    '..##....##..',
+    '............',
+    '............'
+  ],
+  plus: [
+    '............',
+    '............',
+    '.....##.....',
+    '.....##.....',
+    '.....##.....',
+    '..########..',
+    '..########..',
+    '.....##.....',
+    '.....##.....',
+    '.....##.....',
+    '............',
+    '............'
+  ],
+  cart: [
+    '............',
+    '....####....',
+    '...##..##...',
+    '...#....#...',
+    '...#....#...',
+    '.##########.',
+    '.#a#a#a#a##.',
+    '.##########.',
+    '..#a#a#a##..',
+    '..########..',
+    '............',
+    '............'
+  ],
+  check: [
+    '............',
+    '............',
+    '.........##.',
+    '........##..',
+    '.......##...',
+    '.##...##....',
+    '..##.##.....',
+    '...###......',
+    '....##......',
+    '............',
+    '............',
+    '............'
+  ],
+  clock: [
+    '............',
+    '...######...',
+    '..##....##..',
+    '.##..aa..##.',
+    '.#...aa...#.',
+    '.#...aa...#.',
+    '.#...aaaa.#.',
+    '.##......##.',
+    '..##....##..',
+    '...######...',
+    '............',
+    '............'
+  ],
+  warn: [
+    '............',
+    '.....##.....',
+    '....#..#....',
+    '....#aa#....',
+    '...##aa##...',
+    '...#.aa.#...',
+    '..##.aa.##..',
+    '..#......#..',
+    '.##..aa..##.',
+    '.#........#.',
+    '.##########.',
+    '............'
+  ]
+};
+const ic = Object.fromEntries(Object.entries(UI_ART).map(([k, rows]) => [k, pixelSvg(rows)]));
+const stallIcon = Object.fromEntries(Object.entries(STALL_ART).map(([k, rows]) => [k, pixelSvg(rows, STALL_PAL)]));
+const tile = (stall, extra = '') => `<div class="ph${extra ? ` ${extra}` : ''}" aria-hidden="true">${stall.icon}</div>`;
+
 /* ---------- Sample menu data ----------
    Illustrative stall concepts and dishes only. They are not real PUP Lagoon vendors,
    menus or prices. Each stall owns its categories, items and customization options.
@@ -237,6 +488,10 @@ const DATA = {
   ]
 };
 
+// Each stall's illustrated icon: palayok, grill, lechon, bowl, bilao, halo-halo.
+const STALL_ICON_KEY = { 1: 'hapag', 2: 'timplado', 3: 'piging', 4: 'hain', 5: 'lasang', 6: 'salo' };
+DATA.stalls.forEach(st => { st.icon = stallIcon[STALL_ICON_KEY[st.id]]; });
+
 DATA.items = [];
 DATA.stalls.forEach(s => s.cats.forEach((c, ci) => c.items.forEach((it, ii) => {
   Object.assign(it, { id: `${s.id}-${ci}-${ii}`, stallId: s.id, cat: c.name });
@@ -379,22 +634,23 @@ function renderStepper() {
   });
 }
 
-function screenHead({ title, lede, back, center, ledeId }) {
+function screenHead({ title, lede, back, center, ledeId, icon }) {
   return `<header class="screen-head${center ? ' is-center' : ''}">
-    <div class="head-nav">${back ? `<button class="btn-quiet" data-action="${back}">Back</button>` : ''}</div>
+    <div class="head-nav">${back ? `<button class="btn-quiet" data-action="${back}">${ic.back} Back</button>` : ''}</div>
+    ${icon ? `<div class="head-icon" aria-hidden="true">${icon}</div>` : ''}
     <h1>${title}</h1>
     <p class="lede"${ledeId ? ` id="${ledeId}"` : ''}>${lede}</p>
   </header>`;
 }
 
-const emptyState = (title, text) =>
-  `<div class="empty"><h3>${title}</h3><p>${text}</p></div>`;
+const emptyState = (icon, title, text) =>
+  `<div class="empty"><div class="em">${icon}</div><h3>${title}</h3><p>${text}</p></div>`;
 
 function renderScreen() {
   const fab = $('fab');
   const { count, total } = calculateTotals();
   fab.hidden = S.screen !== 'menu';
-  fab.innerHTML = `<span class="fab-l">Review Order <b id="cc">${count}</b></span><span class="fab-sum" id="cs">${peso(total)}</span>`;
+  fab.innerHTML = `<span class="fab-l">${ic.cart} Review Order <b id="cc">${count}</b></span><span class="fab-sum" id="cs">${peso(total)}</span>`;
   fab.setAttribute('aria-label', cartLabel(count));
   syncFabSafeArea();
 
@@ -421,7 +677,7 @@ const setBackgroundInert = on => ['screen', 'stepper', 'fab'].forEach(id => { $(
 
 // Every content modal has exactly one close control: the Close button in its header.
 const modalHead = (title, action = 'close') =>
-  `<div class="mhead"><h2>${title}</h2><button class="btn-quiet" data-action="${action}">Close</button></div>`;
+  `<div class="mhead"><h2>${title}</h2><button class="btn-round" data-action="${action}" aria-label="Close">${ic.close}</button></div>`;
 
 function hideOverlay() {
   const overlay = $('overlay');
@@ -505,8 +761,9 @@ function closeModal() {
   S.lastFocus?.focus?.({ preventScroll: true });
 }
 
-function showDialog({ title, message, extra = '', actions }) {
+function showDialog({ icon, tone = 'gold', title, message, extra = '', actions }) {
   showModal(`<div class="dialog">
+    <div class="dialog-icon is-${tone}" aria-hidden="true">${icon}</div>
     <h2 class="dialog-title">${title}</h2>
     <p class="dialog-msg">${message}</p>
     ${extra}
@@ -520,6 +777,8 @@ function confirmDialog(title, message, yes, yesAction, no = 'Keep Editing') {
   S.prevKind = open ? $('modal').dataset.kind : '';
   S.confirmFrom = S.modal;
   showDialog({
+    icon: ic.warn,
+    tone: 'danger',
     title,
     message,
     actions: `<button class="btn-secondary btn-lg" data-action="confirm-no">${no}</button>
@@ -545,6 +804,7 @@ function showIdleWarning() {
   S.idleFrom = isModalOpen() ? { html: modal.innerHTML, kind: modal.dataset.kind, modal: S.modal } : null;
 
   showDialog({
+    icon: ic.clock,
     title: 'Still Ordering?',
     message: `Your order will be cleared in <b class="dialog-count"><span id="wc">${n}</span> <span id="wu">seconds</span></b> due to inactivity.`,
     extra: '<div class="dialog-timer" aria-hidden="true"><i id="wbar"></i></div>',
@@ -664,7 +924,7 @@ const hasFilters = () => !!S.q || S.chip !== 'All';
 views.stalls = () => `<section class="screen">
   ${screenHead({ title: 'Choose a Stall', lede: 'Search for a dish or choose a stall to see its menu.', back: 'to-home' })}
   <div class="toolbar">
-    <label class="search"><input id="q" type="search" value="${esc(S.q)}" placeholder="Search stalls or dishes…" aria-label="Search stalls or dishes" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" inputmode="search"></label>
+    <label class="search">${ic.search}<input id="q" type="search" value="${esc(S.q)}" placeholder="Search stalls or dishes…" aria-label="Search stalls or dishes" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" inputmode="search"></label>
     <button class="btn-quiet" id="clearBtn" data-action="clear-filters"${hasFilters() ? '' : ' disabled'}>Clear Filters</button>
   </div>
   <div class="chips" role="group" aria-label="Filter stalls by category">${DATA.chips.map(c =>
@@ -677,6 +937,7 @@ function stallCard(s) {
   const n = S.stall === s.id ? calculateTotals().count : 0;
   const label = `${n ? 'Continue order at' : 'View menu for'} ${esc(s.name)}`;
   return `<article class="stall">
+    ${tile(s)}
     <div class="stall-info">
       <h3>${esc(s.name)}</h3>
       <p class="muted">${esc(s.desc)}</p>
@@ -689,6 +950,7 @@ function stallCard(s) {
 function dishCard(i) {
   const s = stallById(i.stallId);
   return `<article class="stall is-dish">
+    ${tile(s)}
     <div class="stall-info">
       <h3>${esc(i.name)}</h3>
       <p class="muted">at <b>${esc(s.name)}</b> · ${esc(i.cat)}</p>
@@ -718,7 +980,7 @@ function renderStalls() {
       .sort((a, b) => rank(a) - rank(b));
     html = (stallHits.length ? `<h2 class="list-head">Stalls</h2><div class="stall-list">${stallHits.map(stallCard).join('')}</div>` : '')
       + (dishHits.length ? `<h2 class="list-head">Dishes</h2><div class="stall-list">${dishHits.map(dishCard).join('')}</div>` : '');
-    if (!html) html = emptyState('Nothing found', `No stalls or dishes match “${esc(raw)}”. Try another word or clear the filters.`);
+    if (!html) html = emptyState(ic.search, 'Nothing found', `No stalls or dishes match “${esc(raw)}”. Try another word or clear the filters.`);
     msg = `${stallHits.length} ${plural(stallHits.length, 'stall')} and ${dishHits.length} ${plural(dishHits.length, 'dish')} found`;
   }
 
@@ -800,11 +1062,12 @@ function renderMenu() {
   const cat = s.cats.find(c => c.name === S.cat) || s.cats[0];
   const grid = $('menuGrid');
   grid.innerHTML = cat.items.map(i => `<article class="item" data-item="${i.id}">
+      ${tile(s)}
       <div class="body">
         <h3>${esc(i.name)}</h3>
         <p class="muted">${esc(i.desc)}</p>
         <span class="price">${peso(i.price)}</span>
-        <button class="btn-tonal btn-block" data-action="item" data-v="${i.id}" aria-label="${i.opts.length ? 'Customize' : 'Add'} ${esc(i.name)}">${i.opts.length ? 'Customize' : 'Add'}</button>
+        <button class="btn-tonal btn-block" data-action="item" data-v="${i.id}" aria-label="${i.opts.length ? 'Customize' : 'Add'} ${esc(i.name)}">${i.opts.length ? 'Customize' : `${ic.plus} Add`}</button>
       </div>
     </article>`).join('');
   resetScroll(grid);
@@ -843,6 +1106,7 @@ function openItemModal(item, line = null) {
   S.modal = m;
   showModal(`${modalHead(esc(item.name), 'modal-close')}
     <div class="modal-body scroll">
+      ${tile(stallById(item.stallId), 'modal-ph')}
       <div class="modal-section item-info"><p class="muted">${esc(item.desc)}</p><p class="price">${peso(item.price)}</p></div>
       <div class="modal-section qty-row">
         <h3 id="qtyLabel">Quantity</h3>
@@ -958,13 +1222,14 @@ function renderCart(focusSel) {
     const name = esc(l.name);
     const opts = optionText(l);
     return `<div class="line">
+      ${tile(s)}
       <div class="line-info">
         <b>${name}</b>
         ${opts ? `<div class="muted">${esc(opts)}</div>` : ''}
         ${l.note ? `<div class="muted">Note: “${esc(l.note)}”</div>` : ''}
         <div class="muted">${peso(unitPrice(l))} each</div>
       </div>
-      <button class="btn-quiet" data-action="remove" data-v="${l.uid}" aria-label="Remove ${name} from your order">Remove</button>
+      <button class="btn-round" data-action="remove" data-v="${l.uid}" aria-label="Remove ${name} from your order">${ic.close}</button>
       <div class="line-ctl">
         <div class="step">
           <button data-action="dec" data-v="${l.uid}" aria-label="Decrease quantity of ${name}"${l.qty <= 1 ? ' disabled' : ''}>−</button>
@@ -983,7 +1248,7 @@ function renderCart(focusSel) {
 
   view.innerHTML = `<div class="card cart-items">
       <h2>Your Items</h2>
-      <div class="cart-lines scroll">${lines || emptyState('Your order is empty', 'Add an item from the menu to get started.')}</div>
+      <div class="cart-lines scroll">${lines || emptyState(ic.cart, 'Your order is empty', 'Add an item from the menu to get started.')}</div>
     </div>
     <aside class="card cart-summary">
       <dl><div class="sum"><dt>Estimated Preparation<small>Starts after you pay at the stall</small></dt><dd>${esc(s.prep)} min</dd></div></dl>
@@ -1091,7 +1356,7 @@ views.summary = () => {
   }).join('');
 
   return `<section class="screen is-centered">
-    ${screenHead({ title: 'Your Order Summary', lede: `Show this to the staff at ${esc(o.stall)} to pay and place your order.`, center: true })}
+    ${screenHead({ title: 'Your Order Summary', lede: `Show this to the staff at ${esc(o.stall)} to pay and place your order.`, center: true, icon: `<div class="tick">${ic.check}</div>` })}
     <div class="confirm stage">
       <div class="card order-card">
         <span class="fact-label">Order Reference</span>
@@ -1159,12 +1424,16 @@ function finishPrinting(job) {
   $('printBtn')?.focus({ preventScroll: true });
   if (ok) {
     showDialog({
+      icon: ic.check,
+      tone: 'ok',
       title: 'Slip Printed',
       message: 'Your order slip is ready. Please take it with you.',
       actions: '<button class="btn-primary btn-lg" data-action="close">Done</button>'
     });
   } else {
     showDialog({
+      icon: ic.warn,
+      tone: 'danger',
       title: 'Couldn\'t Print Your Slip',
       message: 'Please try again. Your order reference is still shown on this screen.',
       actions: `<button class="btn-secondary btn-lg" data-action="close">Close</button>
